@@ -1,21 +1,23 @@
 // 웹 로그인 세션 쿠키: HttpOnly, 로그인 후 API, 로그아웃
 // 명세: docs/worklog/web-cookie-httponly.md 2절
 //
-// 웹으로 로그인할 수 있는 강사(또는 관리자) 계정이 필요하다. E2E_EMAIL, E2E_PASSWORD 로 넘긴다 (값은 저장소에 넣지 않는다).
+// 웹으로 로그인할 수 있는 강사(또는 관리자) 계정이 필요하다. 로그인은 이메일 인증 코드라서 E2E_EMAIL 과 E2E_CODE 로 넘긴다.
+// 실제 Supabase 는 코드가 메일로 가므로 자동으로 돌릴 수 없다. 인증 코드가 고정된 가짜 인증 서버(tools/ui-check, 코드 123456)를 띄우고 돌린다.
 // 세션 쿠키는 이름이 sb-<프로젝트>-auth-token 이고, 길면 .0 .1 로 나뉜다. 다른 sb- 쿠키는 확인 대상이 아니다.
 import { expect, test, type BrowserContext, type Page } from "@playwright/test";
 
 const EMAIL = process.env.E2E_EMAIL;
-const PASSWORD = process.env.E2E_PASSWORD;
+const CODE = process.env.E2E_CODE;
 
-test.skip(!EMAIL || !PASSWORD, "E2E_EMAIL, E2E_PASSWORD 가 필요하다 (웹으로 로그인할 수 있는 강사 계정)");
+test.skip(!EMAIL || !CODE, "E2E_EMAIL, E2E_CODE 가 필요하다 (웹으로 로그인할 수 있는 강사 계정과 그 인증 코드)");
 
 const SESSION_COOKIE = /^sb-.+-auth-token(\.\d+)?$/;
 
 async function login(page: Page) {
   await page.goto("/login");
-  await page.fill('input[name="username"]', EMAIL!);
-  await page.fill('input[name="password"]', PASSWORD!);
+  await page.fill('input[name="email"]', EMAIL!);
+  await page.click('button[type="submit"]');
+  await page.fill('input[name="code"]', CODE!);
   await page.click('button[type="submit"]');
   await page.waitForURL(/\/(instructor|admin)(\/|$)/);
 }

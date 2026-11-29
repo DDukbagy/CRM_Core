@@ -40,7 +40,7 @@ function CustomTabBar({ state, navigation }: BottomTabBarProps) {
         {TABS.map((tab) => {
           const route = state.routes.find((r) => r.name === tab.name);
           const isFocused = route ? state.index === state.routes.indexOf(route) : false;
-          const color = isFocused ? "#16a34a" : "#9ca3af";
+          const color = isFocused ? "#111715" : "#6b7872";
 
           const onPress = () => {
             if (!route) return;
@@ -136,7 +136,7 @@ export default function TabsLayout() {
           headerStyle: { backgroundColor: "#fff" },
           headerLeft: () => (
             <Pressable onPress={openDrawer} style={{ marginLeft: 16, padding: 4 }}>
-              <Ionicons name="menu-outline" size={26} color="#111" />
+              <Ionicons name="menu-outline" size={26} color="#111715" />
             </Pressable>
           ),
         }}
@@ -161,7 +161,7 @@ export default function TabsLayout() {
             <View style={dr.header}>
               <Text style={dr.headerTitle}>메뉴</Text>
               <Pressable onPress={closeDrawer} style={{ padding: 4 }}>
-                <Ionicons name="close" size={22} color="#6b7280" />
+                <Ionicons name="close" size={22} color="#55605a" />
               </Pressable>
             </View>
 
@@ -176,10 +176,10 @@ export default function TabsLayout() {
                   }}
                 >
                   <View style={dr.itemIconWrap}>
-                    <Ionicons name={item.icon} size={20} color="#16a34a" />
+                    <Ionicons name={item.icon} size={20} color="#111715" />
                   </View>
                   <Text style={dr.itemLabel}>{item.label}</Text>
-                  <Ionicons name="chevron-forward" size={16} color="#d1d5db" />
+                  <Ionicons name="chevron-forward" size={16} color="#cdd3cf" />
                 </Pressable>
               ))}
             </View>
@@ -204,10 +204,10 @@ export default function TabsLayout() {
                   </Text>
                   <Text style={dr.profileSub}>프로필 수정</Text>
                 </View>
-                <Ionicons name="chevron-forward" size={16} color="#d1d5db" />
+                <Ionicons name="chevron-forward" size={16} color="#cdd3cf" />
               </Pressable>
               <Pressable style={dr.logoutItem} onPress={handleLogout}>
-                <Ionicons name="log-out-outline" size={20} color="#ef4444" />
+                <Ionicons name="log-out-outline" size={20} color="#a32116" />
                 <Text style={dr.logoutLabel}>로그아웃</Text>
               </Pressable>
             </View>
@@ -223,7 +223,7 @@ const tb = StyleSheet.create({
   container: {
     backgroundColor: "#fff",
     borderTopWidth: StyleSheet.hairlineWidth,
-    borderTopColor: "#e5e7eb",
+    borderTopColor: "#dde2de",
     overflow: "visible",
   },
   bar: {
@@ -237,10 +237,10 @@ const tb = StyleSheet.create({
   item: {
     flex: 1,
     alignItems: "center",
-    gap: 3,
+    gap: 4,
     paddingBottom: 2,
   },
-  label: { fontSize: 10, fontWeight: "600" },
+  label: { fontSize: 11, fontFamily: "NotoSansKR_500Medium" },
   centerWrap: {
     flex: 1,
     alignItems: "center",
@@ -252,18 +252,18 @@ const tb = StyleSheet.create({
     width: CENTER_SIZE,
     height: CENTER_SIZE,
     borderRadius: CENTER_SIZE / 2,
-    backgroundColor: "#16a34a",
+    backgroundColor: "#111715",
     alignItems: "center",
     justifyContent: "center",
-    marginBottom: 3,
+    marginBottom: 4,
     marginTop: -(CENTER_LIFT),
-    shadowColor: "#16a34a",
+    shadowColor: "#111715",
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.4,
     shadowRadius: 8,
     elevation: 10,
   },
-  centerBtnActive: { backgroundColor: "#15803d" },
+  centerBtnActive: { backgroundColor: "#111715" },
 });
 
 
@@ -292,31 +292,31 @@ const dr = StyleSheet.create({
     paddingHorizontal: 20,
     paddingBottom: 16,
     borderBottomWidth: 1,
-    borderBottomColor: "#f3f4f6",
+    borderBottomColor: "#f4f6f4",
     marginBottom: 8,
   },
-  headerTitle: { fontSize: 18, fontWeight: "700", color: "#111" },
+  headerTitle: { fontSize: 18, fontFamily: "NotoSansKR_700Bold", color: "#111715" },
   item: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 14,
+    gap: 16,
     paddingHorizontal: 20,
     paddingVertical: 16,
     borderBottomWidth: 1,
-    borderBottomColor: "#f9fafb",
+    borderBottomColor: "#eef2ec",
   },
   itemIconWrap: {
     width: 36,
     height: 36,
     borderRadius: 10,
-    backgroundColor: "#f0fdf4",
+    backgroundColor: "#eef1ee",
     alignItems: "center",
     justifyContent: "center",
   },
-  itemLabel: { flex: 1, fontSize: 15, color: "#111", fontWeight: "600" },
+  itemLabel: { flex: 1, fontSize: 15, color: "#111715", fontFamily: "NotoSansKR_500Medium" },
   bottom: {
     borderTopWidth: 1,
-    borderTopColor: "#f3f4f6",
+    borderTopColor: "#f4f6f4",
     paddingBottom: 32,
     paddingTop: 4,
   },
@@ -325,25 +325,25 @@ const dr = StyleSheet.create({
     alignItems: "center",
     gap: 12,
     paddingHorizontal: 20,
-    paddingVertical: 14,
+    paddingVertical: 16,
   },
   profileAvatar: {
     width: 40,
     height: 40,
-    borderRadius: 20,
-    backgroundColor: "#16a34a",
+    borderRadius: 10,
+    backgroundColor: "#111715",
     alignItems: "center",
     justifyContent: "center",
   },
-  profileInitial: { fontSize: 18, fontWeight: "700", color: "#fff" },
-  profileName: { fontSize: 15, fontWeight: "700", color: "#111" },
-  profileSub: { fontSize: 12, color: "#9ca3af", marginTop: 1 },
+  profileInitial: { fontSize: 18, fontFamily: "NotoSansKR_700Bold", color: "#fff" },
+  profileName: { fontSize: 15, fontFamily: "NotoSansKR_700Bold", color: "#111715" },
+  profileSub: { fontSize: 12, fontFamily: "NotoSansKR_400Regular", color: "#6b7872", marginTop: 1 },
   logoutItem: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 14,
+    gap: 16,
     paddingHorizontal: 20,
-    paddingVertical: 14,
+    paddingVertical: 16,
   },
-  logoutLabel: { fontSize: 15, color: "#ef4444", fontWeight: "600" },
+  logoutLabel: { fontSize: 15, color: "#a32116", fontFamily: "NotoSansKR_500Medium" },
 });

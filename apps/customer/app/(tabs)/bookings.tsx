@@ -17,12 +17,12 @@ const STATUS_LABEL: Record<BookingStatus, string> = {
 };
 
 const STATUS_COLOR: Record<BookingStatus, string> = {
-  REQUESTED: "#f59e0b",
-  CONFIRMED: "#10b981",
-  CANCEL_REQUESTED: "#f97316",
-  CANCELLED: "#ef4444",
-  COMPLETED: "#6b7280",
-  NO_SHOW: "#dc2626",
+  REQUESTED: "#8a4200",
+  CONFIRMED: "#111715",
+  CANCEL_REQUESTED: "#8a4200",
+  CANCELLED: "#a32116",
+  COMPLETED: "#55605a",
+  NO_SHOW: "#a32116",
 };
 
 type TabType = "upcoming" | "past";
@@ -86,7 +86,7 @@ export default function BookingsScreen() {
   if (loading) return <View style={s.center}><ActivityIndicator size="large" /></View>;
 
   return (
-    <View style={{ flex: 1, backgroundColor: "#f9fafb" }}>
+    <View style={{ flex: 1, backgroundColor: "#eef2ec" }}>
       {/* 헤더 */}
       <View style={s.header}>
         <Pressable onPress={() => router.back()} style={s.backBtn}>
@@ -120,7 +120,7 @@ export default function BookingsScreen() {
           </View>
         }
         renderItem={({ item: b }) => {
-          const color = STATUS_COLOR[b.status] ?? "#6b7280";
+          const color = STATUS_COLOR[b.status] ?? "#55605a";
           // 신청 철회·취소 신청은 수업 전날까지만 된다 (서버 규칙과 같다. 당일·지난 날짜에는 버튼을 숨긴다)
           const beforeLessonDay = b.when > toLocalDateStr();
           const canCancel = b.status === "CONFIRMED" && beforeLessonDay;
@@ -161,33 +161,33 @@ export default function BookingsScreen() {
 
 const s = StyleSheet.create({
   center: { flex: 1, alignItems: "center", justifyContent: "center" },
-  header: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: 16, paddingVertical: 12, backgroundColor: "#fff", borderBottomWidth: 1, borderBottomColor: "#f3f4f6" },
+  header: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: 16, paddingVertical: 12, backgroundColor: "#fff", borderBottomWidth: 1, borderBottomColor: "#f4f6f4" },
   backBtn: { width: 60 },
-  backTxt: { fontSize: 15, color: "#3b82f6", fontWeight: "600" },
-  headerTitle: { fontSize: 16, fontWeight: "700", color: "#111" },
-  tabs: { flexDirection: "row", backgroundColor: "#fff", borderBottomWidth: 1, borderBottomColor: "#e5e7eb" },
-  tabBtn: { flex: 1, paddingVertical: 14, alignItems: "center" },
-  tabBtnActive: { borderBottomWidth: 2, borderBottomColor: "#1a1a1a" },
-  tabTxt: { fontSize: 14, fontWeight: "600", color: "#9ca3af" },
-  tabTxtActive: { color: "#111" },
+  backTxt: { fontSize: 15, color: "#55605a", fontFamily: "NotoSansKR_500Medium" },
+  headerTitle: { fontSize: 16, fontFamily: "NotoSansKR_700Bold", color: "#111715" },
+  tabs: { flexDirection: "row", backgroundColor: "#fff", borderBottomWidth: 1, borderBottomColor: "#dde2de" },
+  tabBtn: { flex: 1, paddingVertical: 16, alignItems: "center" },
+  tabBtnActive: { borderBottomWidth: 2, borderBottomColor: "#111715" },
+  tabTxt: { fontSize: 14, fontFamily: "NotoSansKR_500Medium", color: "#6b7872" },
+  tabTxtActive: { color: "#111715" },
   emptyContainer: { flex: 1 },
   emptyBox: { flex: 1, alignItems: "center", justifyContent: "center", paddingTop: 80 },
-  emptyText: { fontSize: 14, color: "#9ca3af" },
+  emptyText: { fontSize: 14, fontFamily: "NotoSansKR_400Regular", color: "#6b7872" },
   card: {
-    backgroundColor: "#fff", borderRadius: 14, padding: 16,
+    backgroundColor: "#fff", borderRadius: 12, padding: 16,
     elevation: 1, shadowColor: "#000", shadowOffset: { width: 0, height: 1 },
     shadowOpacity: 0.06, shadowRadius: 3,
   },
   cardTop: { flexDirection: "row", justifyContent: "space-between", alignItems: "flex-start", marginBottom: 6 },
-  when: { fontSize: 13, color: "#6b7280", marginBottom: 2 },
-  topic: { fontSize: 16, fontWeight: "700", color: "#111" },
-  badge: { paddingHorizontal: 10, paddingVertical: 4, borderRadius: 20 },
-  badgeText: { fontSize: 12, fontWeight: "700" },
-  desc: { fontSize: 13, color: "#6b7280", marginTop: 4 },
-  cancelReason: { fontSize: 12, color: "#ef4444", marginTop: 4 },
+  when: { fontSize: 13, fontFamily: "NotoSansKR_400Regular", color: "#55605a", marginBottom: 2 },
+  topic: { fontSize: 16, fontFamily: "NotoSansKR_700Bold", color: "#111715" },
+  badge: { paddingHorizontal: 10, paddingVertical: 4, borderRadius: 10 },
+  badgeText: { fontSize: 12, fontFamily: "NotoSansKR_700Bold" },
+  desc: { fontSize: 13, fontFamily: "NotoSansKR_400Regular", color: "#55605a", marginTop: 4 },
+  cancelReason: { fontSize: 12, fontFamily: "NotoSansKR_400Regular", color: "#a32116", marginTop: 4 },
   cancelBtn: {
     marginTop: 12, paddingVertical: 8, borderRadius: 8,
-    borderWidth: 1, borderColor: "#ef4444", alignItems: "center",
+    borderWidth: 1, borderColor: "#a32116", alignItems: "center",
   },
-  cancelBtnText: { fontSize: 13, fontWeight: "600", color: "#ef4444" },
+  cancelBtnText: { fontSize: 13, fontFamily: "NotoSansKR_500Medium", color: "#a32116" },
 });

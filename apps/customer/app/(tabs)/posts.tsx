@@ -113,10 +113,10 @@ const mc = StyleSheet.create({
   },
   arrowLeft: { left: 0 },
   arrowRight: { right: 0 },
-  arrowTxt: { color: "#fff", fontSize: 24, fontWeight: "700", lineHeight: 28 },
-  dots: { flexDirection: "row", justifyContent: "center", marginTop: 8, gap: 5 },
-  dot: { width: 6, height: 6, borderRadius: 3, backgroundColor: "#d1d5db" },
-  dotActive: { backgroundColor: "#1a1a1a" },
+  arrowTxt: { color: "#fff", fontSize: 24, fontFamily: "NotoSansKR_700Bold", lineHeight: 28 },
+  dots: { flexDirection: "row", justifyContent: "center", marginTop: 8, gap: 4 },
+  dot: { width: 6, height: 6, borderRadius: 3, backgroundColor: "#cdd3cf" },
+  dotActive: { backgroundColor: "#111715" },
 });
 
 // 댓글 섹션
@@ -217,23 +217,23 @@ function CommentsSection({ postId }: { postId: string }) {
 }
 
 const cs = StyleSheet.create({
-  wrap: { marginTop: 8, borderTopWidth: 1, borderTopColor: "#f3f4f6", paddingTop: 8 },
+  wrap: { marginTop: 8, borderTopWidth: 1, borderTopColor: "#f4f6f4", paddingTop: 8 },
   toggleBtn: { alignSelf: "flex-start" },
-  toggleTxt: { fontSize: 12, color: "#6b7280", fontWeight: "600" },
+  toggleTxt: { fontSize: 12, color: "#55605a", fontFamily: "NotoSansKR_500Medium" },
   body: { marginTop: 8 },
-  empty: { fontSize: 13, color: "#9ca3af", textAlign: "center", paddingVertical: 8 },
-  commentRow: { paddingVertical: 6, borderBottomWidth: 1, borderBottomColor: "#f9fafb" },
-  name: { fontSize: 12, fontWeight: "700", color: "#374151", marginBottom: 2 },
-  content: { fontSize: 13, color: "#374151" },
-  deleted: { fontSize: 13, color: "#9ca3af", fontStyle: "italic" },
+  empty: { fontSize: 13, fontFamily: "NotoSansKR_400Regular", color: "#6b7872", textAlign: "center", paddingVertical: 8 },
+  commentRow: { paddingVertical: 6, borderBottomWidth: 1, borderBottomColor: "#eef2ec" },
+  name: { fontSize: 12, fontFamily: "NotoSansKR_700Bold", color: "#55605a", marginBottom: 2 },
+  content: { fontSize: 13, fontFamily: "NotoSansKR_400Regular", color: "#55605a" },
+  deleted: { fontSize: 13, fontFamily: "NotoSansKR_400Regular", color: "#6b7872", fontStyle: "italic" },
   inputRow: { flexDirection: "row", alignItems: "center", marginTop: 8, gap: 8 },
   input: {
-    flex: 1, borderWidth: 1, borderColor: "#e5e7eb",
-    borderRadius: 20, paddingHorizontal: 12, paddingVertical: 7,
-    fontSize: 13, backgroundColor: "#f9fafb",
+    flex: 1, borderWidth: 1, borderColor: "#dde2de",
+    borderRadius: 10, paddingHorizontal: 12, paddingVertical: 8,
+    fontSize: 13, fontFamily: "NotoSansKR_400Regular", backgroundColor: "#eef2ec",
   },
-  sendBtn: { paddingHorizontal: 12, paddingVertical: 7, backgroundColor: "#1a1a1a", borderRadius: 20 },
-  sendTxt: { color: "#fff", fontSize: 12, fontWeight: "700" },
+  sendBtn: { paddingHorizontal: 12, paddingVertical: 8, backgroundColor: "#111715", borderRadius: 10 },
+  sendTxt: { color: "#fff", fontSize: 12, fontFamily: "NotoSansKR_700Bold" },
 });
 
 // 포스트 카드
@@ -303,7 +303,7 @@ function LikeButton({ post }: { post: InstructorPostRead }) {
   return (
     <View style={s.actions}>
       <Pressable style={s.actionBtn} onPress={toggleLike}>
-        <Text style={[s.heart, isLiked && s.heartLiked]}>{isLiked ? "♥" : "♡"}</Text>
+        <Text style={[s.heart, isLiked && s.heartLiked]}>{isLiked ? "" : ""}</Text>
         <Text style={[s.actionCount, isLiked && s.actionCountLiked]}>{likeCount}</Text>
       </Pressable>
     </View>
@@ -357,32 +357,32 @@ export default function PostsScreen() {
 }
 
 const s = StyleSheet.create({
-  actions: { flexDirection: "row", marginTop: 4, marginBottom: 4, gap: 18 },
-  actionBtn: { flexDirection: "row", alignItems: "center", gap: 5 },
-  heart: { fontSize: 22, color: "#6b7280" },
-  heartLiked: { color: "#ef4444" },
-  actionCount: { fontSize: 14, color: "#374151", fontWeight: "600" },
-  actionCountLiked: { color: "#ef4444" },
+  actions: { flexDirection: "row", marginTop: 4, marginBottom: 4, gap: 16 },
+  actionBtn: { flexDirection: "row", alignItems: "center", gap: 4 },
+  heart: { fontSize: 22, fontFamily: "NotoSansKR_400Regular", color: "#55605a" },
+  heartLiked: { color: "#a32116" },
+  actionCount: { fontSize: 14, color: "#55605a", fontFamily: "NotoSansKR_500Medium" },
+  actionCountLiked: { color: "#a32116" },
   center: { flex: 1, alignItems: "center", justifyContent: "center" },
   emptyContainer: { flex: 1 },
   emptyBox: { flex: 1, alignItems: "center", justifyContent: "center", paddingTop: 80 },
-  emptyText: { fontSize: 15, fontWeight: "600", color: "#374151", marginBottom: 6 },
-  emptySubText: { fontSize: 13, color: "#9ca3af" },
+  emptyText: { fontSize: 15, fontFamily: "NotoSansKR_500Medium", color: "#55605a", marginBottom: 6 },
+  emptySubText: { fontSize: 13, fontFamily: "NotoSansKR_400Regular", color: "#6b7872" },
   card: {
     marginHorizontal: 16, marginBottom: 12,
-    backgroundColor: "#fff", borderRadius: 14,
-    padding: 14, elevation: 2,
+    backgroundColor: "#fff", borderRadius: 12,
+    padding: 16, elevation: 2,
     shadowColor: "#000", shadowOffset: { width: 0, height: 1 },
     shadowOpacity: 0.07, shadowRadius: 4,
   },
   cardHeader: { flexDirection: "row", alignItems: "center", marginBottom: 10, gap: 6 },
-  typeBadge: { paddingHorizontal: 8, paddingVertical: 3, borderRadius: 6 },
-  promoBadge: { backgroundColor: "#eff6ff" },
-  feedbackBadge: { backgroundColor: "#f0fdf4" },
-  typeBadgeText: { fontSize: 11, fontWeight: "700" },
-  promoText: { color: "#2563eb" },
-  feedbackText: { color: "#16a34a" },
-  customerName: { fontSize: 13, fontWeight: "600", color: "#374151", flex: 1 },
-  timeAgo: { fontSize: 12, color: "#9ca3af", marginLeft: "auto" },
-  content: { fontSize: 14, color: "#374151", lineHeight: 20, marginBottom: 10 },
+  typeBadge: { paddingHorizontal: 8, paddingVertical: 4, borderRadius: 6 },
+  promoBadge: { backgroundColor: "#eef1ee" },
+  feedbackBadge: { backgroundColor: "#eef1ee" },
+  typeBadgeText: { fontSize: 11, fontFamily: "NotoSansKR_700Bold" },
+  promoText: { color: "#55605a" },
+  feedbackText: { color: "#111715" },
+  customerName: { fontSize: 13, fontFamily: "NotoSansKR_500Medium", color: "#55605a", flex: 1 },
+  timeAgo: { fontSize: 12, fontFamily: "NotoSansKR_400Regular", color: "#6b7872", marginLeft: "auto" },
+  content: { fontSize: 14, fontFamily: "NotoSansKR_400Regular", color: "#55605a", lineHeight: 20, marginBottom: 10 },
 });

@@ -1,13 +1,15 @@
 // 수강권 탭: 내 수강권, 담당 강사의 수강권 상품과 진행 중인 프로모션
 import { useCallback, useState } from "react";
+import { Ionicons } from "@expo/vector-icons";
 import { View, Text, ScrollView, Pressable, Modal, StyleSheet, ActivityIndicator } from "react-native";
 import { appAlert } from "@/lib/alert";
 import { useFocusEffect } from "expo-router";
 import { apiFetch } from "@/lib/api";
+import { PassBar } from "@/components/PassBar";
 import type { CustomerPassRead, PassTypeRead, PromotionRead, UserRead } from "@/types/api";
 
 const STATUS_COLOR: Record<string, string> = {
-  ACTIVE: "#16a34a", COMPLETED: "#6b7280", EXPIRED: "#f97316", CANCELLED: "#ef4444",
+  ACTIVE: "#111715", COMPLETED: "#55605a", EXPIRED: "#8a4200", CANCELLED: "#a32116",
 };
 const STATUS_LABEL: Record<string, string> = {
   ACTIVE: "진행중", COMPLETED: "완료", EXPIRED: "만료", CANCELLED: "취소",
@@ -70,7 +72,7 @@ export default function PassesScreen() {
   if (loading) {
     return (
       <View style={s.center}>
-        <ActivityIndicator size="large" color="#16a34a" />
+        <ActivityIndicator size="large" color="#111715" />
       </View>
     );
   }
@@ -78,7 +80,7 @@ export default function PassesScreen() {
   if (!managerId) {
     return (
       <View style={s.center}>
-        <Text style={s.emptyIcon}>🎫</Text>
+        <Ionicons name="ticket-outline" color="#6b7872" style={s.emptyIcon} />
         <Text style={s.emptyTitle}>담당 강사가 없습니다</Text>
         <Text style={s.emptySub}>강사에게 문의하여 수강권을 발급받으세요</Text>
       </View>
@@ -86,7 +88,7 @@ export default function PassesScreen() {
   }
 
   return (
-    <View style={{ flex: 1, backgroundColor: "#f9fafb" }}>
+    <View style={{ flex: 1, backgroundColor: "#eef2ec" }}>
       <ScrollView contentContainerStyle={{ paddingBottom: 40 }}>
 
         {/* 현재 받고 있는 레슨 */}
@@ -114,13 +116,7 @@ export default function PassesScreen() {
               </Pressable>
               <Text style={s.activeDuration}>회당 {activePass.duration_hours}시간 레슨</Text>
               <View style={s.progressWrap}>
-                <View style={s.track}>
-                  <View style={[s.fill, {
-                    width: `${activePass.sessions_total > 0
-                      ? Math.min((activePass.sessions_used / activePass.sessions_total) * 100, 100)
-                      : 0}%`
-                  }]} />
-                </View>
+                <PassBar total={activePass.sessions_total} used={activePass.sessions_used} />
                 <Text style={s.progressTxt}>
                   {activePass.sessions_used} / {activePass.sessions_total}회 · 남은 횟수 {activePass.sessions_remaining}회
                 </Text>
@@ -147,10 +143,10 @@ export default function PassesScreen() {
             <View style={{ flex: 1, gap: 4 }}>
               <Text style={s.instructorName}>{instructorInfo.display_name} 강사</Text>
               {instructorInfo.instructor_location ? (
-                <Text style={s.instructorMeta}>📍 {instructorInfo.instructor_location}</Text>
+                <Text style={s.instructorMeta}>{instructorInfo.instructor_location}</Text>
               ) : null}
               {instructorInfo.instructor_specialties ? (
-                <Text style={s.instructorMeta}>⛳ {instructorInfo.instructor_specialties}</Text>
+                <Text style={s.instructorMeta}>{instructorInfo.instructor_specialties}</Text>
               ) : null}
               {instructorInfo.instructor_bio ? (
                 <Text style={s.instructorBio}>{instructorInfo.instructor_bio}</Text>
@@ -232,7 +228,7 @@ export default function PassesScreen() {
         presentationStyle="pageSheet"
         onRequestClose={() => setModalPass(null)}
       >
-        <View style={{ flex: 1, backgroundColor: "#f9fafb" }}>
+        <View style={{ flex: 1, backgroundColor: "#eef2ec" }}>
           <View style={md.header}>
             <Text style={md.headerTitle}>강사 정보</Text>
             <Pressable onPress={() => setModalPass(null)} style={md.closeBtn}>
@@ -250,10 +246,10 @@ export default function PassesScreen() {
                 <View style={{ flex: 1, gap: 6 }}>
                   <Text style={md.instructorName}>{modalPass.instructor.display_name}</Text>
                   {modalPass.instructor.instructor_location ? (
-                    <Text style={md.instructorMeta}>📍 {modalPass.instructor.instructor_location}</Text>
+                    <Text style={md.instructorMeta}>{modalPass.instructor.instructor_location}</Text>
                   ) : null}
                   {modalPass.instructor.instructor_specialties ? (
-                    <Text style={md.instructorMeta}>⛳ {modalPass.instructor.instructor_specialties}</Text>
+                    <Text style={md.instructorMeta}>{modalPass.instructor.instructor_specialties}</Text>
                   ) : null}
                   {modalPass.instructor.instructor_bio ? (
                     <Text style={md.instructorBio}>{modalPass.instructor.instructor_bio}</Text>
@@ -269,115 +265,115 @@ export default function PassesScreen() {
 }
 
 const s = StyleSheet.create({
-  promoCard: { marginHorizontal: 16, marginBottom: 10, padding: 14, borderRadius: 14, backgroundColor: "#fff7ed", borderWidth: 1, borderColor: "#fed7aa" },
-  promoBadge: { alignSelf: "flex-start", fontSize: 11, fontWeight: "700", color: "#fff", backgroundColor: "#f97316", paddingHorizontal: 8, paddingVertical: 2, borderRadius: 6, overflow: "hidden", marginBottom: 6 },
-  promoTitle: { fontSize: 15, fontWeight: "700", color: "#111" },
-  promoDesc: { fontSize: 13, color: "#6b7280", marginTop: 2 },
-  promoPeriod: { fontSize: 12, color: "#9a3412", marginTop: 6 },
-  typeRowPriceOld: { fontSize: 12, color: "#9ca3af", textDecorationLine: "line-through" },
+  promoCard: { marginHorizontal: 16, marginBottom: 10, padding: 16, borderRadius: 12, backgroundColor: "#ffefd9", borderWidth: 1, borderColor: "#f3d9b0" },
+  promoBadge: { alignSelf: "flex-start", fontSize: 11, fontFamily: "NotoSansKR_700Bold", color: "#fff", backgroundColor: "#8a4200", paddingHorizontal: 8, paddingVertical: 2, borderRadius: 6, overflow: "hidden", marginBottom: 6 },
+  promoTitle: { fontSize: 15, fontFamily: "NotoSansKR_700Bold", color: "#111715" },
+  promoDesc: { fontSize: 13, fontFamily: "NotoSansKR_400Regular", color: "#55605a", marginTop: 2 },
+  promoPeriod: { fontSize: 12, fontFamily: "NotoSansKR_400Regular", color: "#8a4200", marginTop: 6 },
+  typeRowPriceOld: { fontSize: 12, fontFamily: "NotoSansKR_400Regular", color: "#6b7872", textDecorationLine: "line-through" },
   center: { flex: 1, alignItems: "center", justifyContent: "center", gap: 12 },
-  emptyIcon: { fontSize: 52 },
-  emptyTitle: { fontSize: 18, fontWeight: "700", color: "#111" },
-  emptySub: { fontSize: 14, color: "#9ca3af", textAlign: "center", paddingHorizontal: 40 },
+  emptyIcon: { fontSize: 52, fontFamily: "NotoSansKR_400Regular" },
+  emptyTitle: { fontSize: 18, fontFamily: "NotoSansKR_700Bold", color: "#111715" },
+  emptySub: { fontSize: 14, fontFamily: "NotoSansKR_400Regular", color: "#6b7872", textAlign: "center", paddingHorizontal: 40 },
   section: {
-    fontSize: 13, fontWeight: "700", color: "#6b7280",
+    fontSize: 13, fontFamily: "NotoSansKR_700Bold", color: "#55605a",
     paddingHorizontal: 16, paddingTop: 20, paddingBottom: 10,
     textTransform: "uppercase", letterSpacing: 0.6,
   },
   // 현재 수강권 카드
   activeCard: {
-    backgroundColor: "#fff", borderRadius: 16, padding: 18,
+    backgroundColor: "#fff", borderRadius: 16, padding: 16,
     marginHorizontal: 16, marginBottom: 10,
     shadowColor: "#000", shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.07, shadowRadius: 6, elevation: 3,
   },
   activeTop: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: 10 },
-  activeName: { fontSize: 18, fontWeight: "800", color: "#111", flex: 1 },
-  activeBadge: { backgroundColor: "#dcfce7", paddingHorizontal: 10, paddingVertical: 4, borderRadius: 20 },
-  activeBadgeTxt: { fontSize: 12, fontWeight: "700", color: "#16a34a" },
+  activeName: { fontSize: 18, fontFamily: "NotoSansKR_700Bold", color: "#111715", flex: 1 },
+  activeBadge: { backgroundColor: "#eef1ee", paddingHorizontal: 10, paddingVertical: 4, borderRadius: 10 },
+  activeBadgeTxt: { fontSize: 12, fontFamily: "NotoSansKR_700Bold", color: "#111715" },
   instructorRow: {
     flexDirection: "row", alignItems: "center", gap: 6, marginBottom: 8,
-    backgroundColor: "#f9fafb", borderRadius: 8, paddingHorizontal: 10, paddingVertical: 7,
+    backgroundColor: "#eef2ec", borderRadius: 8, paddingHorizontal: 10, paddingVertical: 8,
   },
-  dot: { width: 8, height: 8, borderRadius: 4, backgroundColor: "#16a34a" },
-  instructorRowName: { fontSize: 14, fontWeight: "600", color: "#111" },
-  instructorRowLoc: { fontSize: 12, color: "#9ca3af", flex: 1 },
-  arrow: { fontSize: 12, color: "#16a34a", fontWeight: "700" },
-  activeDuration: { fontSize: 13, color: "#6b7280", marginBottom: 10 },
+  dot: { width: 8, height: 8, borderRadius: 4, backgroundColor: "#111715" },
+  instructorRowName: { fontSize: 14, fontFamily: "NotoSansKR_500Medium", color: "#111715" },
+  instructorRowLoc: { fontSize: 12, fontFamily: "NotoSansKR_400Regular", color: "#6b7872", flex: 1 },
+  arrow: { fontSize: 12, color: "#111715", fontFamily: "NotoSansKR_700Bold" },
+  activeDuration: { fontSize: 13, fontFamily: "NotoSansKR_400Regular", color: "#55605a", marginBottom: 10 },
   progressWrap: { gap: 6 },
-  track: { height: 8, backgroundColor: "#f3f4f6", borderRadius: 4, overflow: "hidden" },
-  fill: { height: "100%", backgroundColor: "#16a34a", borderRadius: 4 },
-  progressTxt: { fontSize: 12, color: "#6b7280", textAlign: "right" },
+  track: { height: 8, backgroundColor: "#f4f6f4", borderRadius: 4, overflow: "hidden" },
+  fill: { height: "100%", backgroundColor: "#111715", borderRadius: 4 },
+  progressTxt: { fontSize: 12, fontFamily: "NotoSansKR_400Regular", color: "#55605a", textAlign: "right" },
   // 갱신 버튼
   renewBtn: {
     marginHorizontal: 16, marginBottom: 4,
-    borderWidth: 1.5, borderColor: "#16a34a", borderRadius: 12,
+    borderWidth: 1.5, borderColor: "#111715", borderRadius: 12,
     paddingVertical: 12, alignItems: "center",
   },
-  renewBtnTxt: { fontSize: 14, fontWeight: "700", color: "#16a34a" },
+  renewBtnTxt: { fontSize: 14, fontFamily: "NotoSansKR_700Bold", color: "#111715" },
   // 강사 프로필 카드
   instructorCard: {
     flexDirection: "row", gap: 12,
-    backgroundColor: "#fff", borderRadius: 14, padding: 14,
+    backgroundColor: "#fff", borderRadius: 12, padding: 16,
     marginHorizontal: 16, marginBottom: 2,
     shadowColor: "#000", shadowOffset: { width: 0, height: 1 },
     shadowOpacity: 0.06, shadowRadius: 4, elevation: 2,
   },
   avatar: {
     width: 48, height: 48, borderRadius: 24,
-    backgroundColor: "#16a34a", alignItems: "center", justifyContent: "center",
+    backgroundColor: "#111715", alignItems: "center", justifyContent: "center",
     flexShrink: 0,
   },
-  avatarTxt: { fontSize: 20, fontWeight: "700", color: "#fff" },
-  instructorName: { fontSize: 15, fontWeight: "700", color: "#111" },
-  instructorMeta: { fontSize: 12, color: "#6b7280" },
-  instructorBio: { fontSize: 12, color: "#374151", lineHeight: 17, marginTop: 2 },
+  avatarTxt: { fontSize: 20, fontFamily: "NotoSansKR_700Bold", color: "#fff" },
+  instructorName: { fontSize: 15, fontFamily: "NotoSansKR_700Bold", color: "#111715" },
+  instructorMeta: { fontSize: 12, fontFamily: "NotoSansKR_400Regular", color: "#55605a" },
+  instructorBio: { fontSize: 12, fontFamily: "NotoSansKR_400Regular", color: "#55605a", lineHeight: 17, marginTop: 2 },
   // 수강권 목록 (리스트 형태)
   typeRow: {
     flexDirection: "row", alignItems: "flex-start",
-    backgroundColor: "#fff", paddingHorizontal: 16, paddingVertical: 14,
-    borderBottomWidth: 1, borderBottomColor: "#f3f4f6",
+    backgroundColor: "#fff", paddingHorizontal: 16, paddingVertical: 16,
+    borderBottomWidth: 1, borderBottomColor: "#f4f6f4",
     marginHorizontal: 16,
   },
   typeRowFirst: { borderTopLeftRadius: 12, borderTopRightRadius: 12, marginTop: 8 },
   typeRowLast: { borderBottomLeftRadius: 12, borderBottomRightRadius: 12, borderBottomWidth: 0 },
-  typeLeft: { flex: 1, gap: 3 },
-  typeRowName: { fontSize: 15, fontWeight: "700", color: "#111" },
-  typeRowMeta: { fontSize: 12, color: "#6b7280" },
-  typeRowDesc: { fontSize: 12, color: "#9ca3af", marginTop: 2, lineHeight: 16 },
-  typeRowPrice: { fontSize: 16, fontWeight: "800", color: "#16a34a", marginLeft: 12 },
+  typeLeft: { flex: 1, gap: 4 },
+  typeRowName: { fontSize: 15, fontFamily: "NotoSansKR_700Bold", color: "#111715" },
+  typeRowMeta: { fontSize: 12, fontFamily: "NotoSansKR_400Regular", color: "#55605a" },
+  typeRowDesc: { fontSize: 12, fontFamily: "NotoSansKR_400Regular", color: "#6b7872", marginTop: 2, lineHeight: 16 },
+  typeRowPrice: { fontSize: 16, fontFamily: "NotoSansKR_700Bold", color: "#111715", marginLeft: 12 },
   noTypesWrap: { alignItems: "center", paddingVertical: 24, marginHorizontal: 16 },
-  noTypesTxt: { fontSize: 14, color: "#9ca3af" },
+  noTypesTxt: { fontSize: 14, fontFamily: "NotoSansKR_400Regular", color: "#6b7872" },
   buyBtn: {
-    backgroundColor: "#1a1a1a", borderRadius: 12,
-    paddingVertical: 14, alignItems: "center",
+    backgroundColor: "#111715", borderRadius: 12,
+    paddingVertical: 16, alignItems: "center",
     marginHorizontal: 16, marginTop: 12, marginBottom: 8,
   },
-  buyBtnTxt: { color: "#fff", fontSize: 16, fontWeight: "700" },
+  buyBtnTxt: { color: "#fff", fontSize: 16, fontFamily: "NotoSansKR_700Bold" },
 });
 
 const md = StyleSheet.create({
   header: {
     flexDirection: "row", justifyContent: "space-between", alignItems: "center",
-    paddingHorizontal: 20, paddingTop: 20, paddingBottom: 14,
-    backgroundColor: "#fff", borderBottomWidth: 1, borderBottomColor: "#f3f4f6",
+    paddingHorizontal: 20, paddingTop: 20, paddingBottom: 16,
+    backgroundColor: "#fff", borderBottomWidth: 1, borderBottomColor: "#f4f6f4",
   },
-  headerTitle: { fontSize: 18, fontWeight: "700", color: "#111" },
+  headerTitle: { fontSize: 18, fontFamily: "NotoSansKR_700Bold", color: "#111715" },
   closeBtn: { padding: 6 },
-  closeTxt: { fontSize: 18, color: "#9ca3af" },
+  closeTxt: { fontSize: 18, fontFamily: "NotoSansKR_400Regular", color: "#6b7872" },
   instructorCard: {
-    flexDirection: "row", gap: 14, backgroundColor: "#fff",
-    borderRadius: 14, padding: 16, marginBottom: 20,
+    flexDirection: "row", gap: 16, backgroundColor: "#fff",
+    borderRadius: 12, padding: 16, marginBottom: 20,
     shadowColor: "#000", shadowOffset: { width: 0, height: 1 },
     shadowOpacity: 0.06, shadowRadius: 4, elevation: 2,
   },
   avatar: {
     width: 52, height: 52, borderRadius: 26,
-    backgroundColor: "#16a34a", alignItems: "center", justifyContent: "center",
+    backgroundColor: "#111715", alignItems: "center", justifyContent: "center",
     flexShrink: 0,
   },
-  avatarTxt: { fontSize: 22, fontWeight: "700", color: "#fff" },
-  instructorName: { fontSize: 17, fontWeight: "700", color: "#111" },
-  instructorMeta: { fontSize: 13, color: "#6b7280" },
-  instructorBio: { fontSize: 13, color: "#374151", lineHeight: 18, marginTop: 2 },
+  avatarTxt: { fontSize: 22, fontFamily: "NotoSansKR_700Bold", color: "#fff" },
+  instructorName: { fontSize: 16, fontFamily: "NotoSansKR_700Bold", color: "#111715" },
+  instructorMeta: { fontSize: 13, fontFamily: "NotoSansKR_400Regular", color: "#55605a" },
+  instructorBio: { fontSize: 13, fontFamily: "NotoSansKR_400Regular", color: "#55605a", lineHeight: 18, marginTop: 2 },
 });

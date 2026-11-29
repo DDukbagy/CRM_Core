@@ -1,1 +1,37 @@
 @import "tailwindcss";
+
+/* 색: 먹색 글자·버튼, 회녹색 바탕, 라임 강조 (화면 시안 C 안). 두 앱과 같은 값을 쓴다
+   기존 화면은 Tailwind 의 gray·blue·indigo 이름을 쓰고 있어서, 그 이름이 가리키는 색을 여기서 바꾼다 */
+@theme {
+  --font-sans: var(--font-noto), system-ui, -apple-system, "Segoe UI", sans-serif;
+  --color-ink: #111715;
+  --color-lime: #c8f25c;
+
+  --color-gray-50: #f4f6f4;
+  --color-gray-100: #eef1ee;
+  --color-gray-200: #dde2de;
+  --color-gray-300: #cdd3cf;
+  --color-gray-400: #a9b4ae;
+  --color-gray-500: #6b7872;
+  --color-gray-600: #55605a;
+  --color-gray-700: #2b3531;
+  --color-gray-800: #111715;
+  --color-gray-900: #111715;
+
+  /* 파랑·남색으로 쓰던 주요 버튼과 선택 표시는 먹색으로 */
+  --color-blue-50: #f4f6f4;
+  --color-blue-100: #eef1ee;
+  --color-blue-200: #dde2de;
+  --color-blue-500: #2b3531;
+  --color-blue-600: #111715;
+  --color-blue-700: #2b3531;
+  --color-indigo-200: #cdd3cf;
+  --color-indigo-500: #2b3531;
+  --color-indigo-800: #2b3531;
+  --color-indigo-900: #111715;
+}
+
+body {
+  background: #f4f6f4;
+  color: #111715;
+}

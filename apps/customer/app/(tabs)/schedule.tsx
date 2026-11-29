@@ -1,5 +1,6 @@
 // 예약하기 탭: 월간 달력, 날짜별 예약 가능 시간, 레슨 신청·상세
 import { useCallback, useEffect, useRef, useState } from "react";
+import { Ionicons } from "@expo/vector-icons";
 import { View, Text, ScrollView, Pressable, TextInput, ActivityIndicator, Modal, Animated, Dimensions, StyleSheet, KeyboardAvoidingView, Platform, AppState, PanResponder } from "react-native";
 import { appAlert } from "@/lib/alert";
 import { useFocusEffect, useRouter } from "expo-router";
@@ -127,24 +128,24 @@ function MonthGrid({
 const mg = StyleSheet.create({
   wrap: { flex: 1, backgroundColor: "#fff" },
   header: { flexDirection: "row" },
-  dayLabel: { flex: 1, textAlign: "center", fontSize: 12, fontWeight: "600", color: "#9ca3af", paddingVertical: 8 },
-  sun: { color: "#ef4444" },
-  sat: { color: "#3b82f6" },
+  dayLabel: { flex: 1, textAlign: "center", fontSize: 12, fontFamily: "NotoSansKR_500Medium", color: "#6b7872", paddingVertical: 8 },
+  sun: { color: "#a32116" },
+  sat: { color: "#55605a" },
   week: { flex: 1, flexDirection: "row" },
-  cell: { flex: 1, borderWidth: 0.5, borderColor: "#f3f4f6", padding: 4, overflow: "hidden" },
-  numWrap: { width: 22, height: 22, borderRadius: 11, alignItems: "center", justifyContent: "center", marginBottom: 2 },
-  todayWrap: { backgroundColor: "#1a1a1a" },
-  selectedWrap: { backgroundColor: "#3b82f6" },
-  num: { fontSize: 12, fontWeight: "500", color: "#111" },
-  whiteNum: { color: "#fff", fontWeight: "700" },
-  chip: { borderRadius: 3, paddingHorizontal: 3, paddingVertical: 1, marginBottom: 1 },
-  chipTxt: { fontSize: 9, fontWeight: "500" },
-  more: { fontSize: 9, color: "#9ca3af" },
-  dot: { width: 5, height: 5, borderRadius: 3, backgroundColor: "#3b82f6", marginTop: 1 },
-  offCell: { backgroundColor: "#fff7ed" },
-  offNum: { color: "#9ca3af" },
+  cell: { flex: 1, borderWidth: 0.5, borderColor: "#f4f6f4", padding: 4, overflow: "hidden" },
+  numWrap: { width: 22, height: 22, borderRadius: 12, alignItems: "center", justifyContent: "center", marginBottom: 2 },
+  todayWrap: { backgroundColor: "#111715" },
+  selectedWrap: { backgroundColor: "#55605a" },
+  num: { fontSize: 12, fontFamily: "NotoSansKR_500Medium", color: "#111715" },
+  whiteNum: { color: "#fff", fontFamily: "NotoSansKR_700Bold" },
+  chip: { borderRadius: 3, paddingHorizontal: 4, paddingVertical: 1, marginBottom: 1 },
+  chipTxt: { fontSize: 11, fontFamily: "NotoSansKR_500Medium" },
+  more: { fontSize: 11, fontFamily: "NotoSansKR_400Regular", color: "#6b7872" },
+  dot: { width: 5, height: 5, borderRadius: 3, backgroundColor: "#55605a", marginTop: 1 },
+  offCell: { backgroundColor: "#ffefd9" },
+  offNum: { color: "#6b7872" },
   noLessonWrap: { flex: 1, alignItems: "center", justifyContent: "center" },
-  noLessonTxt: { fontSize: 9, fontWeight: "700", color: "#9ca3af", textAlign: "center" },
+  noLessonTxt: { fontSize: 11, fontFamily: "NotoSansKR_700Bold", color: "#6b7872", textAlign: "center" },
 });
 
 // 2. 날짜별 패널 (타임라인 미리보기 + 수강권 기반 자동 슬롯 선택)
@@ -380,52 +381,52 @@ const dp = StyleSheet.create({
     flex: 1,
     backgroundColor: "#fff",
     paddingHorizontal: 20, paddingTop: 10,
-    borderTopWidth: 1, borderTopColor: "#e5e7eb",
+    borderTopWidth: 1, borderTopColor: "#dde2de",
   },
   header: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginBottom: 10 },
-  dateTitle: { fontSize: 16, fontWeight: "700", color: "#111" },
-  dateSub: { fontSize: 12, color: "#9ca3af", marginTop: 1 },
-  closeTxt: { fontSize: 16, color: "#9ca3af" },
-  empty: { textAlign: "center", color: "#9ca3af", fontSize: 14, marginTop: 24 },
-  sectionLabel: { fontSize: 12, fontWeight: "600", color: "#6b7280", marginBottom: 8, marginTop: 4 },
+  dateTitle: { fontSize: 16, fontFamily: "NotoSansKR_700Bold", color: "#111715" },
+  dateSub: { fontSize: 12, fontFamily: "NotoSansKR_400Regular", color: "#6b7872", marginTop: 1 },
+  closeTxt: { fontSize: 16, fontFamily: "NotoSansKR_400Regular", color: "#6b7872" },
+  empty: { textAlign: "center", color: "#6b7872", fontSize: 14, fontFamily: "NotoSansKR_400Regular", marginTop: 24 },
+  sectionLabel: { fontSize: 12, fontFamily: "NotoSansKR_500Medium", color: "#55605a", marginBottom: 8, marginTop: 4 },
   row: {
     flexDirection: "row", alignItems: "center",
     borderLeftWidth: 3, paddingLeft: 10, paddingVertical: 10,
-    backgroundColor: "#f9fafb", borderRadius: 6, marginBottom: 8,
+    backgroundColor: "#eef2ec", borderRadius: 6, marginBottom: 8,
   },
-  topic: { fontSize: 14, fontWeight: "600", color: "#111" },
-  meta: { fontSize: 12, color: "#9ca3af", marginTop: 2 },
-  badge: { paddingHorizontal: 8, paddingVertical: 3, borderRadius: 20 },
-  badgeTxt: { fontSize: 11, fontWeight: "600" },
+  topic: { fontSize: 14, fontFamily: "NotoSansKR_500Medium", color: "#111715" },
+  meta: { fontSize: 12, fontFamily: "NotoSansKR_400Regular", color: "#6b7872", marginTop: 2 },
+  badge: { paddingHorizontal: 8, paddingVertical: 4, borderRadius: 10 },
+  badgeTxt: { fontSize: 11, fontFamily: "NotoSansKR_500Medium" },
   slotBlock: {
     flexDirection: "row", alignItems: "center", gap: 10,
-    backgroundColor: "#eff6ff", borderRadius: 10, padding: 12, marginBottom: 8,
-    borderWidth: 1.5, borderColor: "#bfdbfe",
+    backgroundColor: "#eef1ee", borderRadius: 10, padding: 12, marginBottom: 8,
+    borderWidth: 1.5, borderColor: "#cdd3cf",
   },
-  slotBlockSelected: { backgroundColor: "#dbeafe", borderColor: "#3b82f6" },
-  slotBlockReadonly: { backgroundColor: "#f9fafb", borderColor: "#e5e7eb" },
-  slotIndicator: { width: 4, height: 32, borderRadius: 2, backgroundColor: "#bfdbfe" },
-  slotIndicatorOn: { backgroundColor: "#3b82f6" },
-  slotTimeMain: { fontSize: 15, fontWeight: "700", color: "#1d4ed8" },
-  slotTimeMainOn: { color: "#1e40af" },
-  slotAvail: { fontSize: 11, color: "#3b82f6", marginTop: 2 },
-  slotCheck: { width: 24, height: 24, borderRadius: 12, borderWidth: 2, borderColor: "#bfdbfe", alignItems: "center", justifyContent: "center" },
-  slotCheckOn: { backgroundColor: "#3b82f6", borderColor: "#3b82f6" },
-  slotCheckTxt: { color: "#fff", fontSize: 14, fontWeight: "700" },
-  bookBtn: { marginTop: 8, marginBottom: 4, backgroundColor: "#1a1a1a", borderRadius: 12, paddingVertical: 14, alignItems: "center" },
-  bookBtnDisabled: { marginTop: 8, marginBottom: 4, backgroundColor: "#f3f4f6", borderRadius: 12, paddingVertical: 14, alignItems: "center" },
-  bookBtnTxt: { color: "#fff", fontSize: 15, fontWeight: "700" },
-  bookBtnTxtDisabled: { color: "#9ca3af", fontSize: 14 },
+  slotBlockSelected: { backgroundColor: "#eef1ee", borderColor: "#55605a" },
+  slotBlockReadonly: { backgroundColor: "#eef2ec", borderColor: "#dde2de" },
+  slotIndicator: { width: 4, height: 32, borderRadius: 2, backgroundColor: "#cdd3cf" },
+  slotIndicatorOn: { backgroundColor: "#55605a" },
+  slotTimeMain: { fontSize: 15, fontFamily: "NotoSansKR_700Bold", color: "#55605a" },
+  slotTimeMainOn: { color: "#55605a" },
+  slotAvail: { fontSize: 11, fontFamily: "NotoSansKR_400Regular", color: "#55605a", marginTop: 2 },
+  slotCheck: { width: 24, height: 24, borderRadius: 12, borderWidth: 2, borderColor: "#cdd3cf", alignItems: "center", justifyContent: "center" },
+  slotCheckOn: { backgroundColor: "#55605a", borderColor: "#55605a" },
+  slotCheckTxt: { color: "#fff", fontSize: 14, fontFamily: "NotoSansKR_700Bold" },
+  bookBtn: { marginTop: 8, marginBottom: 4, backgroundColor: "#111715", borderRadius: 12, paddingVertical: 16, alignItems: "center" },
+  bookBtnDisabled: { marginTop: 8, marginBottom: 4, backgroundColor: "#f4f6f4", borderRadius: 12, paddingVertical: 16, alignItems: "center" },
+  bookBtnTxt: { color: "#fff", fontSize: 15, fontFamily: "NotoSansKR_700Bold" },
+  bookBtnTxtDisabled: { color: "#6b7872", fontSize: 14, fontFamily: "NotoSansKR_400Regular" },
   passCard: {
     flexDirection: "row", alignItems: "center",
-    backgroundColor: "#f0fdf4", borderRadius: 10, padding: 10, marginBottom: 10,
-    borderWidth: 1, borderColor: "#bbf7d0",
+    backgroundColor: "#eef1ee", borderRadius: 10, padding: 10, marginBottom: 10,
+    borderWidth: 1, borderColor: "#cdd3cf",
   },
   passLeft: { flex: 1 },
-  passName: { fontSize: 13, fontWeight: "700", color: "#15803d" },
-  passMeta: { fontSize: 11, color: "#16a34a", marginTop: 2 },
-  passProgress: { paddingHorizontal: 10, paddingVertical: 4, backgroundColor: "#dcfce7", borderRadius: 8 },
-  passProgressTxt: { fontSize: 12, fontWeight: "700", color: "#15803d" },
+  passName: { fontSize: 13, fontFamily: "NotoSansKR_700Bold", color: "#111715" },
+  passMeta: { fontSize: 11, fontFamily: "NotoSansKR_400Regular", color: "#111715", marginTop: 2 },
+  passProgress: { paddingHorizontal: 10, paddingVertical: 4, backgroundColor: "#eef1ee", borderRadius: 8 },
+  passProgressTxt: { fontSize: 12, fontFamily: "NotoSansKR_700Bold", color: "#111715" },
 });
 
 // 3. 타임라인 뷰
@@ -487,8 +488,8 @@ function TimelineView({
       top: timeToY(slot.start_time),
       height: Math.max(timeDiff(slot.start_time, slot.end_time), HOUR_H * 0.5),
       label: `${fmtTime(slot.start_time)}~${fmtTime(slot.end_time)}  예약 가능`,
-      color: "#3b82f6",
-      bg: "#eff6ff",
+      color: "#55605a",
+      bg: "#eef1ee",
     });
   });
 
@@ -584,29 +585,29 @@ function TimelineView({
 }
 
 const tl = StyleSheet.create({
-  header: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: 16, paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: "#f3f4f6" },
+  header: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: 16, paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: "#f4f6f4" },
   backBtn: { width: 60 },
-  backTxt: { fontSize: 15, color: "#3b82f6", fontWeight: "600" },
-  headerTitle: { fontSize: 16, fontWeight: "700", color: "#111" },
-  weekStrip: { flexDirection: "row", height: 58, borderBottomWidth: 1, borderBottomColor: "#f3f4f6" },
+  backTxt: { fontSize: 15, color: "#55605a", fontFamily: "NotoSansKR_500Medium" },
+  headerTitle: { fontSize: 16, fontFamily: "NotoSansKR_700Bold", color: "#111715" },
+  weekStrip: { flexDirection: "row", height: 58, borderBottomWidth: 1, borderBottomColor: "#f4f6f4" },
   weekCell: { flex: 1, alignItems: "center", justifyContent: "center", gap: 2 },
-  weekDay: { fontSize: 11, color: "#9ca3af", fontWeight: "600" },
-  sun: { color: "#ef4444" },
-  sat: { color: "#3b82f6" },
-  weekNumWrap: { width: 30, height: 30, borderRadius: 15, alignItems: "center", justifyContent: "center" },
-  weekSelected: { backgroundColor: "#3b82f6" },
-  weekToday: { backgroundColor: "#1a1a1a" },
-  weekNum: { fontSize: 14, fontWeight: "600", color: "#111" },
+  weekDay: { fontSize: 11, color: "#6b7872", fontFamily: "NotoSansKR_500Medium" },
+  sun: { color: "#a32116" },
+  sat: { color: "#55605a" },
+  weekNumWrap: { width: 30, height: 30, borderRadius: 16, alignItems: "center", justifyContent: "center" },
+  weekSelected: { backgroundColor: "#55605a" },
+  weekToday: { backgroundColor: "#111715" },
+  weekNum: { fontSize: 14, fontFamily: "NotoSansKR_500Medium", color: "#111715" },
   weekNumW: { color: "#fff" },
-  weekDot: { width: 4, height: 4, borderRadius: 2, backgroundColor: "#3b82f6" },
-  timeLabel: { fontSize: 11, color: "#9ca3af" },
-  hourLine: { position: "absolute", left: 0, right: 0, height: 1, backgroundColor: "#f3f4f6" },
+  weekDot: { width: 4, height: 4, borderRadius: 2, backgroundColor: "#55605a" },
+  timeLabel: { fontSize: 11, fontFamily: "NotoSansKR_400Regular", color: "#6b7872" },
+  hourLine: { position: "absolute", left: 0, right: 0, height: 1, backgroundColor: "#f4f6f4" },
   event: {
     position: "absolute", left: 4, right: 4,
     borderLeftWidth: 3, borderRadius: 6,
     padding: 6, overflow: "hidden",
   },
-  eventLabel: { fontSize: 12, fontWeight: "500" },
+  eventLabel: { fontSize: 12, fontFamily: "NotoSansKR_500Medium" },
 });
 
 // 메인 화면
@@ -964,11 +965,11 @@ export default function ScheduleScreen() {
                 const hasBk = myBookings.some(b => b.when === ds && b.status !== "CANCELLED");
                 return (
                   <Pressable key={ds} style={[s.weekStripCell, { width: DAY_CELL_W }]} onPress={() => ds === selectedDate ? closePanel() : setSelectedDate(ds)}>
-                    <Text style={[s.weekStripDayLabel, dow === 0 && { color: "#ef4444" }, dow === 6 && { color: "#3b82f6" }]}>
+                    <Text style={[s.weekStripDayLabel, dow === 0 && { color: "#a32116" }, dow === 6 && { color: "#55605a" }]}>
                       {DAYS_KO[dow]}
                     </Text>
                     <View style={[s.weekStripNumWrap, isSelected && s.weekStripSelected, isToday && !isSelected && s.weekStripToday]}>
-                      <Text style={[s.weekStripNum, (isSelected || isToday) && { color: "#fff" }, dow === 0 && !isSelected && { color: "#ef4444" }, dow === 6 && !isSelected && { color: "#3b82f6" }]}>
+                      <Text style={[s.weekStripNum, (isSelected || isToday) && { color: "#fff" }, dow === 0 && !isSelected && { color: "#a32116" }, dow === 6 && !isSelected && { color: "#55605a" }]}>
                         {i + 1}
                       </Text>
                     </View>
@@ -1023,7 +1024,7 @@ export default function ScheduleScreen() {
       >
         <View style={nm.overlay}>
           <View style={nm.card}>
-            <Text style={nm.icon}>🎫</Text>
+            <Ionicons name="ticket-outline" color="#6b7872" style={nm.icon} />
             <Text style={nm.title}>수강권이 없습니다</Text>
             <Text style={nm.desc}>예약을 신청하려면 먼저 수강권을 구매해주세요.</Text>
             <Pressable
@@ -1086,15 +1087,15 @@ function BookingModal({ visible, slots, date, desc, submitting, onDesc, onClose,
 
 const bm = StyleSheet.create({
   wrap: { padding: 24, backgroundColor: "#fff" },
-  title: { fontSize: 20, fontWeight: "700", color: "#111", marginBottom: 4 },
-  meta: { fontSize: 14, color: "#6b7280", marginBottom: 20 },
-  label: { fontSize: 13, fontWeight: "600", color: "#374151", marginBottom: 6, marginTop: 16 },
-  input: { borderWidth: 1, borderColor: "#d1d5db", borderRadius: 10, padding: 12, fontSize: 15, backgroundColor: "#fff" },
+  title: { fontSize: 20, fontFamily: "NotoSansKR_700Bold", color: "#111715", marginBottom: 4 },
+  meta: { fontSize: 14, fontFamily: "NotoSansKR_400Regular", color: "#55605a", marginBottom: 20 },
+  label: { fontSize: 13, fontFamily: "NotoSansKR_500Medium", color: "#55605a", marginBottom: 6, marginTop: 16 },
+  input: { borderWidth: 1, borderColor: "#cdd3cf", borderRadius: 10, padding: 12, fontSize: 15, fontFamily: "NotoSansKR_400Regular", backgroundColor: "#fff" },
   btns: { flexDirection: "row", gap: 12, marginTop: 32 },
-  cancelBtn: { flex: 1, padding: 14, borderRadius: 10, borderWidth: 1, borderColor: "#d1d5db" },
-  cancelTxt: { textAlign: "center", color: "#374151", fontWeight: "600" },
-  submitBtn: { flex: 1, padding: 14, backgroundColor: "#1a1a1a", borderRadius: 10 },
-  submitTxt: { textAlign: "center", color: "#fff", fontWeight: "600" },
+  cancelBtn: { flex: 1, padding: 16, borderRadius: 10, borderWidth: 1, borderColor: "#cdd3cf" },
+  cancelTxt: { textAlign: "center", color: "#55605a", fontFamily: "NotoSansKR_500Medium" },
+  submitBtn: { flex: 1, padding: 16, backgroundColor: "#111715", borderRadius: 10 },
+  submitTxt: { textAlign: "center", color: "#fff", fontFamily: "NotoSansKR_500Medium" },
 });
 
 const nm = StyleSheet.create({
@@ -1103,47 +1104,47 @@ const nm = StyleSheet.create({
     alignItems: "center", justifyContent: "center",
   },
   card: {
-    backgroundColor: "#fff", borderRadius: 20, padding: 28,
+    backgroundColor: "#fff", borderRadius: 10, padding: 28,
     width: "80%", alignItems: "center", gap: 8,
     shadowColor: "#000", shadowOffset: { width: 0, height: 8 },
     shadowOpacity: 0.15, shadowRadius: 20, elevation: 10,
   },
-  icon: { fontSize: 44, marginBottom: 4 },
-  title: { fontSize: 20, fontWeight: "800", color: "#111" },
-  desc: { fontSize: 14, color: "#6b7280", textAlign: "center", lineHeight: 20, marginBottom: 8 },
+  icon: { fontSize: 44, fontFamily: "NotoSansKR_400Regular", marginBottom: 4 },
+  title: { fontSize: 20, fontFamily: "NotoSansKR_700Bold", color: "#111715" },
+  desc: { fontSize: 14, fontFamily: "NotoSansKR_400Regular", color: "#55605a", textAlign: "center", lineHeight: 20, marginBottom: 8 },
   payBtn: {
-    width: "100%", backgroundColor: "#1a1a1a",
-    borderRadius: 12, paddingVertical: 14, alignItems: "center",
+    width: "100%", backgroundColor: "#111715",
+    borderRadius: 12, paddingVertical: 16, alignItems: "center",
   },
-  payBtnTxt: { color: "#fff", fontSize: 15, fontWeight: "700" },
+  payBtnTxt: { color: "#fff", fontSize: 15, fontFamily: "NotoSansKR_700Bold" },
   closeBtn: { width: "100%", paddingVertical: 10, alignItems: "center" },
-  closeBtnTxt: { fontSize: 14, color: "#9ca3af" },
+  closeBtnTxt: { fontSize: 14, fontFamily: "NotoSansKR_400Regular", color: "#6b7872" },
 });
 
 const s = StyleSheet.create({
   center: { flex: 1, alignItems: "center", justifyContent: "center" },
-  monthNav: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: 20, paddingVertical: 14 },
-  monthTitle: { fontSize: 18, fontWeight: "700", color: "#111" },
+  monthNav: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: 20, paddingVertical: 16 },
+  monthTitle: { fontSize: 18, fontFamily: "NotoSansKR_700Bold", color: "#111715" },
   navBtn: { padding: 8 },
-  navArrow: { fontSize: 26, color: "#374151", lineHeight: 30 },
+  navArrow: { fontSize: 24, fontFamily: "NotoSansKR_400Regular", color: "#55605a", lineHeight: 30 },
   bookingBtn: {
     marginHorizontal: 16, marginBottom: 8,
-    backgroundColor: "#1a1a1a", borderRadius: 10,
+    backgroundColor: "#111715", borderRadius: 10,
     paddingVertical: 10, alignItems: "center",
   },
-  bookingBtnTxt: { color: "#fff", fontSize: 14, fontWeight: "700" },
+  bookingBtnTxt: { color: "#fff", fontSize: 14, fontFamily: "NotoSansKR_700Bold" },
   bookingsBtn: {
-    backgroundColor: "#f3f4f6", paddingHorizontal: 9, paddingVertical: 5, borderRadius: 8,
+    backgroundColor: "#f4f6f4", paddingHorizontal: 8, paddingVertical: 4, borderRadius: 8,
   },
-  bookingsBtnTxt: { fontSize: 11, color: "#374151", fontWeight: "600" },
-  weekStripWrap: { borderBottomWidth: 1, borderBottomColor: "#e5e7eb", backgroundColor: "#fff" },
-  weekStripCell: { alignItems: "center", paddingVertical: 6, gap: 3 },
-  weekStripDayLabel: { fontSize: 10, color: "#9ca3af", fontWeight: "600" },
-  weekStripNumWrap: { width: 30, height: 30, borderRadius: 15, alignItems: "center", justifyContent: "center" },
-  weekStripSelected: { backgroundColor: "#3b82f6" },
-  weekStripToday: { backgroundColor: "#1a1a1a" },
-  weekStripNum: { fontSize: 14, fontWeight: "600", color: "#111" },
-  weekStripDot: { width: 4, height: 4, borderRadius: 2, backgroundColor: "#3b82f6" },
+  bookingsBtnTxt: { fontSize: 11, color: "#55605a", fontFamily: "NotoSansKR_500Medium" },
+  weekStripWrap: { borderBottomWidth: 1, borderBottomColor: "#dde2de", backgroundColor: "#fff" },
+  weekStripCell: { alignItems: "center", paddingVertical: 6, gap: 4 },
+  weekStripDayLabel: { fontSize: 11, color: "#6b7872", fontFamily: "NotoSansKR_500Medium" },
+  weekStripNumWrap: { width: 30, height: 30, borderRadius: 16, alignItems: "center", justifyContent: "center" },
+  weekStripSelected: { backgroundColor: "#55605a" },
+  weekStripToday: { backgroundColor: "#111715" },
+  weekStripNum: { fontSize: 14, fontFamily: "NotoSansKR_500Medium", color: "#111715" },
+  weekStripDot: { width: 4, height: 4, borderRadius: 2, backgroundColor: "#55605a" },
 });
 
 // 예약 상세 모달
@@ -1297,7 +1298,7 @@ function BookingDetailModal({ visible, booking, instructorName, onClose, onCance
                 {instructorName && <DetailRow label="담당 강사" value={instructorName} />}
                 {booking.description ? <DetailRow label="메모" value={booking.description} /> : null}
                 {booking.cancel_reason ? (
-                  <DetailRow label="취소 사유" value={booking.cancel_reason} valueColor="#ef4444" />
+                  <DetailRow label="취소 사유" value={booking.cancel_reason} valueColor="#a32116" />
                 ) : null}
               </View>
 
@@ -1352,27 +1353,27 @@ function DetailRow({ label, value, valueColor }: { label: string; value: string;
 const dm = StyleSheet.create({
   container: { flexGrow: 1, backgroundColor: "#fff", padding: 24 },
   header: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginBottom: 24 },
-  title: { fontSize: 20, fontWeight: "700", color: "#111" },
+  title: { fontSize: 20, fontFamily: "NotoSansKR_700Bold", color: "#111715" },
   closeBtn: { padding: 4 },
-  closeTxt: { fontSize: 18, color: "#9ca3af" },
-  card: { backgroundColor: "#f9fafb", borderRadius: 12, paddingHorizontal: 16, marginBottom: 16 },
-  row: { flexDirection: "row", paddingVertical: 13, borderBottomWidth: 1, borderBottomColor: "#f3f4f6" },
-  rowLabel: { width: 80, fontSize: 13, color: "#6b7280" },
-  rowValue: { flex: 1, fontSize: 14, fontWeight: "500", color: "#111" },
-  editBtn: { backgroundColor: "#eff6ff", padding: 14, borderRadius: 12, marginBottom: 10 },
-  editBtnTxt: { textAlign: "center", color: "#1d4ed8", fontWeight: "700", fontSize: 15 },
-  actionBtn: { backgroundColor: "#fee2e2", padding: 14, borderRadius: 12 },
-  actionTxt: { textAlign: "center", color: "#ef4444", fontWeight: "700", fontSize: 15 },
-  cancelRequestedBox: { backgroundColor: "#fff7ed", borderWidth: 1, borderColor: "#f97316", borderRadius: 12, padding: 14, marginBottom: 8 },
-  cancelRequestedTxt: { textAlign: "center", color: "#c2410c", fontWeight: "600", fontSize: 14 },
-  withdrawCancelBtn: { backgroundColor: "#f3f4f6", padding: 14, borderRadius: 12, marginBottom: 10 },
-  withdrawCancelTxt: { textAlign: "center", color: "#374151", fontWeight: "700", fontSize: 15 },
+  closeTxt: { fontSize: 18, fontFamily: "NotoSansKR_400Regular", color: "#6b7872" },
+  card: { backgroundColor: "#eef2ec", borderRadius: 12, paddingHorizontal: 16, marginBottom: 16 },
+  row: { flexDirection: "row", paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: "#f4f6f4" },
+  rowLabel: { width: 80, fontSize: 13, fontFamily: "NotoSansKR_400Regular", color: "#55605a" },
+  rowValue: { flex: 1, fontSize: 14, fontFamily: "NotoSansKR_500Medium", color: "#111715" },
+  editBtn: { backgroundColor: "#eef1ee", padding: 16, borderRadius: 12, marginBottom: 10 },
+  editBtnTxt: { textAlign: "center", color: "#55605a", fontFamily: "NotoSansKR_700Bold", fontSize: 15 },
+  actionBtn: { backgroundColor: "#fde8e6", padding: 16, borderRadius: 12 },
+  actionTxt: { textAlign: "center", color: "#a32116", fontFamily: "NotoSansKR_700Bold", fontSize: 15 },
+  cancelRequestedBox: { backgroundColor: "#ffefd9", borderWidth: 1, borderColor: "#8a4200", borderRadius: 12, padding: 16, marginBottom: 8 },
+  cancelRequestedTxt: { textAlign: "center", color: "#8a4200", fontFamily: "NotoSansKR_500Medium", fontSize: 14 },
+  withdrawCancelBtn: { backgroundColor: "#f4f6f4", padding: 16, borderRadius: 12, marginBottom: 10 },
+  withdrawCancelTxt: { textAlign: "center", color: "#55605a", fontFamily: "NotoSansKR_700Bold", fontSize: 15 },
   editForm: { gap: 0 },
-  editLabel: { fontSize: 13, fontWeight: "600", color: "#374151", marginBottom: 6, marginTop: 16 },
-  editInput: { borderWidth: 1, borderColor: "#d1d5db", borderRadius: 10, padding: 12, fontSize: 15, backgroundColor: "#fff" },
+  editLabel: { fontSize: 13, fontFamily: "NotoSansKR_500Medium", color: "#55605a", marginBottom: 6, marginTop: 16 },
+  editInput: { borderWidth: 1, borderColor: "#cdd3cf", borderRadius: 10, padding: 12, fontSize: 15, fontFamily: "NotoSansKR_400Regular", backgroundColor: "#fff" },
   editBtns: { flexDirection: "row", gap: 10, marginTop: 24 },
-  editCancelBtn: { flex: 1, padding: 14, borderRadius: 10, borderWidth: 1, borderColor: "#d1d5db" },
-  editCancelTxt: { textAlign: "center", color: "#374151", fontWeight: "600" },
-  editSaveBtn: { flex: 1, padding: 14, backgroundColor: "#1a1a1a", borderRadius: 10 },
-  editSaveTxt: { textAlign: "center", color: "#fff", fontWeight: "600" },
+  editCancelBtn: { flex: 1, padding: 16, borderRadius: 10, borderWidth: 1, borderColor: "#cdd3cf" },
+  editCancelTxt: { textAlign: "center", color: "#55605a", fontFamily: "NotoSansKR_500Medium" },
+  editSaveBtn: { flex: 1, padding: 16, backgroundColor: "#111715", borderRadius: 10 },
+  editSaveTxt: { textAlign: "center", color: "#fff", fontFamily: "NotoSansKR_500Medium" },
 });

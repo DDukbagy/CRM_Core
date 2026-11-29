@@ -271,6 +271,28 @@ async def _maybe_bootstrap_super_admin(
     return user
 
 
+def _super_admin_targets() -> tuple[str, str]:
+    return (
+        (getattr(settings, "SUPER_ADMIN_USER_ID", None) or "").strip(),
+        (getattr(settings, "SUPER_ADMIN_EMAIL", None) or "").strip().lower(),
+    )
+
+
+def is_super_admin(user: "CurrentUser") -> bool:
+    """환경변수로 지정한 최고 관리자인지 (SUPER_ADMIN_USER_ID 또는 SUPER_ADMIN_EMAIL)"""
+    target_id, target_email = _super_admin_targets()
+    return bool(
+        (target_id and str(user.id) == target_id)
+        or (target_email and (user.email or "").strip().lower() == target_email)
+    )
+
+
+def _signed_in_with_email_code(claims: dict) -> bool:
+    """Supabase 토큰의 로그인 방식(amr)이 이메일 인증 코드·링크(otp)인지. 정보가 없으면 비밀번호 로그인으로 본다"""
+    methods = claims.get("amr") or []
+    return any(isinstance(m, dict) and m.get("method") in {"otp", "magiclink"} for m in methods)
+
+
 # 현재 사용자 조회 (최초 로그인 시 생성)
 async def _get_or_create_user_from_claims(
     claims: dict,
@@ -291,9 +313,37 @@ async def _get_or_create_user_from_claims(
 
     # 처음 로그인한 사용자는 여기서 만든다
     if user is None:
+        # 고객은 직접 가입하지 않는다: 강사·담당자가 등록해 둔 이메일이면 그 정보로 만들고 담당 강사를 연결한다.
+        # 등록이 없는데 이메일 인증 코드로 들어온 경우는 막는다 (누구나 이메일만으로 계정을 만들 수 없게).
+        # 비밀번호 로그인(운영자가 만든 강사·관리자 계정)은 지금까지처럼 만든다.
+        from app.domains.onboarding.repository import CustomerRegistrationRepository
+
+        registration = await CustomerRegistrationRepository(session).claim(email)
+        # 최고 관리자는 등록해 줄 사람이 없다: 환경변수에 지정한 이메일이면 등록 없이도 만든다 (아래에서 ADMIN 으로 올린다)
+        is_bootstrap_admin = bool(email) and (email or "").strip().lower() == _super_admin_targets()[1]
+        if registration is None and _signed_in_with_email_code(claims) and not is_bootstrap_admin:
+            await session.rollback()
+            # 앱은 로그인 직후 요청을 여러 개 동시에 보낸다. 다른 요청이 방금 등록을 가져가 회원을 만들었으면 그 회원으로 진행한다
+            # (claim 의 UPDATE 는 앞 요청의 commit 을 기다린 뒤 돌아오므로, 여기서 다시 읽으면 만들어진 회원이 보인다)
+            user = (await session.execute(select(User).where(User.id == user_uuid))).scalar_one_or_none()
+            if user is None:
+                raise HTTPException(status_code=403, detail="등록되지 않은 이메일입니다. 담당 강사에게 등록을 요청해 주세요.")
+
+    if user is None:
         username_base = _make_username(user_uuid, email)
         display_name = (claims.get("user_metadata", {}) or {}).get("full_name")
-        display = display_name or email or phone or "사용자"
+        display = (registration.display_name if registration else None) or display_name or email or phone or "사용자"
+        # 등록된 역할로 만든다. 고객이면 등록한 강사가 담당 강사가 된다. 강사는 관리자의 등록이 곧 승인이라 바로 ACTIVE
+        new_role = registration.role if registration else "CUSTOMER"
+        profile = (
+            dict(
+                phone=registration.phone, birth_date=registration.birth_date, gender=registration.gender,
+                lesson_purpose=registration.lesson_purpose,
+                manager_id=registration.instructor_id if registration.role == "CUSTOMER" else None,
+            )
+            if registration else {}
+        )
+        registration_id = registration.id if registration else None
 
         for i in range(5):
             suffix = "" if i == 0 else "_" + secrets.token_hex(2)
@@ -304,20 +354,27 @@ async def _get_or_create_user_from_claims(
                 username=username,
                 email=email,
                 display_name=display,
-                role="CUSTOMER",
+                role=new_role,
                 status="ACTIVE",
                 is_active=True,
                 password=None,
+                **profile,
             )
             session.add(new_user)
 
             try:
+                if registration_id is not None:
+                    await session.flush()  # 회원 행이 먼저 있어야 등록이 그 회원을 가리킬 수 있다
+                    await CustomerRegistrationRepository(session).bind(registration_id, user_uuid)
                 await session.commit()
                 await session.refresh(new_user)
                 user = new_user
                 break
             except IntegrityError:
                 await session.rollback()
+                if registration_id is not None:
+                    # rollback 으로 등록을 가져간 것도 되돌려졌다 → 다시 가져간다 (그사이 다른 요청이 가져갔으면 아래 재조회가 처리)
+                    await CustomerRegistrationRepository(session).claim(email)
                 # 동시에 생성된 경우 재조회
                 result = await session.execute(select(User).where(User.id == user_uuid))
                 existing = result.scalar_one_or_none()
@@ -337,6 +394,13 @@ async def _get_or_create_user_from_claims(
 
         if user is None:
             raise HTTPException(status_code=500, detail="Failed to provision user")
+
+        if new_role == "INSTRUCTOR":
+            # 승인된 강사는 기본 캘린더를 바로 쓸 수 있어야 한다 (관리자 승인 때와 같다)
+            from app.domains.calendar.repository import CalendarRepository
+
+            await CalendarRepository(session).ensure_default(user.id)
+            await session.refresh(user)
 
     # 지정된 최초 관리자면 ADMIN 으로 올림
     user = await _maybe_bootstrap_super_admin(user=user, claims=claims, session=session)

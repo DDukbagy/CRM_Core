@@ -143,7 +143,7 @@ export default function EditProfileScreen() {
   }
 
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: "#f9fafb" }} edges={["top", "bottom"]}>
+    <SafeAreaView style={{ flex: 1, backgroundColor: "#eef2ec" }} edges={["top", "bottom"]}>
       <Animated.View style={[{ flex: 1 }, { transform: [{ translateY: slideAnim }] }]}>
         {/* 헤더 */}
         <View style={s.header}>
@@ -229,7 +229,7 @@ export default function EditProfileScreen() {
             <Switch
               value={feedbackConsent}
               onValueChange={setFeedbackConsent}
-              trackColor={{ false: "#e5e7eb", true: "#1a1a1a" }}
+              trackColor={{ false: "#dde2de", true: "#111715" }}
               thumbColor="#fff"
             />
           </View>
@@ -307,56 +307,56 @@ const s = StyleSheet.create({
     alignItems: "center",
     backgroundColor: "#fff",
     borderBottomWidth: 1,
-    borderBottomColor: "#e5e7eb",
+    borderBottomColor: "#dde2de",
   },
-  headerTitle: { fontSize: 16, fontWeight: "700", color: "#111" },
-  container: { flex: 1, backgroundColor: "#f9fafb" },
-  sectionTitle: { fontSize: 12, fontWeight: "700", color: "#9ca3af", letterSpacing: 0.5, marginTop: 24, marginBottom: 4, textTransform: "uppercase" },
-  label: { fontSize: 13, fontWeight: "600", color: "#374151", marginBottom: 6, marginTop: 16 },
-  consentRow: { flexDirection: "row", alignItems: "center", marginTop: 8, backgroundColor: "#fff", borderRadius: 10, padding: 14, borderWidth: 1, borderColor: "#d1d5db" },
-  consentDesc: { fontSize: 12, color: "#9ca3af", marginTop: 2, lineHeight: 17 },
+  headerTitle: { fontSize: 16, fontFamily: "NotoSansKR_700Bold", color: "#111715" },
+  container: { flex: 1, backgroundColor: "#eef2ec" },
+  sectionTitle: { fontSize: 12, fontFamily: "NotoSansKR_700Bold", color: "#6b7872", letterSpacing: 0.5, marginTop: 24, marginBottom: 4, textTransform: "uppercase" },
+  label: { fontSize: 13, fontFamily: "NotoSansKR_500Medium", color: "#55605a", marginBottom: 6, marginTop: 16 },
+  consentRow: { flexDirection: "row", alignItems: "center", marginTop: 8, backgroundColor: "#fff", borderRadius: 10, padding: 16, borderWidth: 1, borderColor: "#cdd3cf" },
+  consentDesc: { fontSize: 12, fontFamily: "NotoSansKR_400Regular", color: "#6b7872", marginTop: 2, lineHeight: 17 },
   input: {
     borderWidth: 1,
-    borderColor: "#d1d5db",
+    borderColor: "#cdd3cf",
     borderRadius: 10,
-    padding: 14,
-    fontSize: 15,
+    padding: 16,
+    fontSize: 15, fontFamily: "NotoSansKR_400Regular",
     backgroundColor: "#fff",
   },
   birthRow: { flexDirection: "row", gap: 8, marginTop: 4 },
   birthBtn: {
     flex: 1,
     borderWidth: 1,
-    borderColor: "#d1d5db",
+    borderColor: "#cdd3cf",
     borderRadius: 10,
-    paddingVertical: 13,
+    paddingVertical: 12,
     paddingHorizontal: 8,
     backgroundColor: "#fff",
     alignItems: "center",
   },
-  birthVal: { fontSize: 15, color: "#111", fontWeight: "500" },
-  birthPlaceholder: { fontSize: 15, color: "#9ca3af" },
+  birthVal: { fontSize: 15, color: "#111715", fontFamily: "NotoSansKR_500Medium" },
+  birthPlaceholder: { fontSize: 15, fontFamily: "NotoSansKR_400Regular", color: "#6b7872" },
   genderRow: { flexDirection: "row", gap: 8, marginTop: 4 },
   genderBtn: {
     flex: 1, paddingVertical: 10, borderRadius: 8,
-    borderWidth: 1, borderColor: "#d1d5db",
+    borderWidth: 1, borderColor: "#cdd3cf",
     backgroundColor: "#fff", alignItems: "center",
   },
-  genderBtnActive: { backgroundColor: "#1a1a1a", borderColor: "#1a1a1a" },
-  genderBtnTxt: { fontSize: 13, color: "#374151", fontWeight: "600" },
+  genderBtnActive: { backgroundColor: "#111715", borderColor: "#111715" },
+  genderBtnTxt: { fontSize: 13, color: "#55605a", fontFamily: "NotoSansKR_500Medium" },
   genderBtnTxtActive: { color: "#fff" },
   btnRow: { flexDirection: "row", gap: 10, marginTop: 32, marginBottom: 40 },
-  cancelBtn: { flex: 1, padding: 14, backgroundColor: "#f3f4f6", borderRadius: 12, alignItems: "center" },
-  cancelBtnText: { color: "#374151", fontWeight: "700", fontSize: 15 },
-  saveBtn: { flex: 1, padding: 14, backgroundColor: "#1a1a1a", borderRadius: 12, alignItems: "center" },
-  saveBtnText: { color: "#fff", textAlign: "center", fontWeight: "700", fontSize: 15 },
+  cancelBtn: { flex: 1, padding: 16, backgroundColor: "#f4f6f4", borderRadius: 12, alignItems: "center" },
+  cancelBtnText: { color: "#55605a", fontFamily: "NotoSansKR_700Bold", fontSize: 15 },
+  saveBtn: { flex: 1, padding: 16, backgroundColor: "#111715", borderRadius: 12, alignItems: "center" },
+  saveBtnText: { color: "#fff", textAlign: "center", fontFamily: "NotoSansKR_700Bold", fontSize: 15 },
   pickerOverlay: { flex: 1, backgroundColor: "rgba(0,0,0,0.4)", justifyContent: "flex-end" },
   pickerSheet: { backgroundColor: "#fff", borderTopLeftRadius: 20, borderTopRightRadius: 20, paddingBottom: 32 },
-  pickerHeader: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", padding: 16, borderBottomWidth: 1, borderBottomColor: "#f3f4f6" },
-  pickerTitle: { fontSize: 16, fontWeight: "700", color: "#111" },
-  pickerClose: { fontSize: 14, color: "#6b7280" },
-  pickerItem: { paddingVertical: 14, paddingHorizontal: 20 },
-  pickerItemSelected: { backgroundColor: "#f0fdf4" },
-  pickerItemText: { fontSize: 16, color: "#374151", textAlign: "center" },
-  pickerItemTextSelected: { color: "#16a34a", fontWeight: "700" },
+  pickerHeader: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", padding: 16, borderBottomWidth: 1, borderBottomColor: "#f4f6f4" },
+  pickerTitle: { fontSize: 16, fontFamily: "NotoSansKR_700Bold", color: "#111715" },
+  pickerClose: { fontSize: 14, fontFamily: "NotoSansKR_400Regular", color: "#55605a" },
+  pickerItem: { paddingVertical: 16, paddingHorizontal: 20 },
+  pickerItemSelected: { backgroundColor: "#eef1ee" },
+  pickerItemText: { fontSize: 16, fontFamily: "NotoSansKR_400Regular", color: "#55605a", textAlign: "center" },
+  pickerItemTextSelected: { color: "#111715", fontFamily: "NotoSansKR_700Bold" },
 });

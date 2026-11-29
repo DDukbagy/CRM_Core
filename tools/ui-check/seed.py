@@ -35,6 +35,10 @@ async def main():
         await call("kim", "POST", "/payments", json={"customer_id": ids["c1"], "customer_pass_id": cp["id"], "amount": 500000, "method": "CASH"})
         await call("kim", "POST", "/payments", json={"customer_id": ids["c2"], "amount": 120000, "method": "TRANSFER"})
         await call("kim", "POST", "/lesson-notes", json={"customer_id": ids["c1"], "title": "1회차", "content": "어드레스 자세"})
+        # 고객은 약관·방침에 이미 동의한 상태로 둔다 (동의 화면은 따로 점검한다)
+        versions = {d["key"]: d["version"] for d in (await call("c1", "GET", "/consents/me"))["documents"]}
+        for c in ("c1", "c2"):
+            await call(c, "POST", "/consents/me", json={"documents": versions})
         room = await call("c1", "POST", "/chat/rooms", json={"instructor_id": ids["kim"]})
         await call("c1", "POST", f"/chat/rooms/{room['id']}/messages", json={"content": "레슨 문의드려요"})
         ids.update(pass_type=pt["id"], customer_pass=cp["id"], room=room["id"])

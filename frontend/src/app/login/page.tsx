@@ -3,10 +3,11 @@
 
 import React, { Suspense, useEffect, useState } from "react";
 import { useFormStatus } from "react-dom";
+import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { api } from "@/lib/axios";
 import { Lock, User, Loader2, ArrowRight } from "lucide-react";
-import { loginAction } from "./actions";
+import { requestCodeAction, verifyCodeAction } from "./actions";
 import { pickRedirectPath, sanitizeNext } from "./redirect";
 
 const ERROR_MESSAGES: Record<string, string> = {
@@ -25,7 +26,7 @@ function LoginFallback() {
   );
 }
 
-function SubmitButton() {
+function SubmitButton({ label, pendingLabel }: { label: string; pendingLabel: string }) {
   const { pending } = useFormStatus();
   return (
     <button
@@ -36,11 +37,11 @@ function SubmitButton() {
       {pending ? (
         <>
           <Loader2 className="animate-spin" />
-          로그인 중...
+          {pendingLabel}
         </>
       ) : (
         <>
-          로그인하기 <ArrowRight size={18} />
+          {label} <ArrowRight size={18} />
         </>
       )}
     </button>
@@ -53,6 +54,9 @@ function LoginInner() {
 
   const nextParam = sanitizeNext(searchParams.get("next"));
   const errorParam = searchParams.get("error");
+  // 2단계(인증 코드 입력)는 주소의 step=code 와 email 로 이어진다 (서버 액션이 그 주소로 보낸다)
+  const emailParam = searchParams.get("email") ?? "";
+  const codeStep = searchParams.get("step") === "code" && !!emailParam;
 
   const [errorDismissed, setErrorDismissed] = useState(false);
   const error = errorParam && !errorDismissed ? ERROR_MESSAGES[errorParam] ?? errorParam : "";
@@ -88,7 +92,7 @@ function LoginInner() {
           <p className="text-indigo-200 text-sm mt-2">강사 및 관리자 전용 로그인</p>
         </div>
 
-        <form action={loginAction} onChange={() => setErrorDismissed(true)} className="p-8 space-y-6">
+        <form action={codeStep ? verifyCodeAction : requestCodeAction} onChange={() => setErrorDismissed(true)} className="p-8 space-y-6">
           {error && (
             <div className="bg-red-50 text-red-600 text-sm p-3 rounded-lg flex items-center gap-2 font-medium">
               🚨 {error}
@@ -97,38 +101,56 @@ function LoginInner() {
 
           {nextParam && <input type="hidden" name="next" value={nextParam} />}
 
-          <div className="space-y-4">
+          {codeStep ? (
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">이메일</label>
+              <input type="hidden" name="email" value={emailParam} />
+              <p className="text-sm text-gray-600 mb-3">{emailParam} 로 보낸 인증 코드를 입력하세요.</p>
+              <label className="block text-sm font-medium text-gray-700 mb-1" htmlFor="login-code">인증 코드</label>
+              <div className="relative">
+                <Lock className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" size={18} />
+                <input
+                  id="login-code"
+                  name="code"
+                  inputMode="numeric"
+                  autoComplete="one-time-code"
+                  maxLength={10}
+                  required
+                  autoFocus
+                  className="w-full pl-10 pr-4 py-3 border border-gray-200 rounded-xl focus:ring-2 focus:ring-indigo-500 focus:border-transparent outline-none transition-all tracking-widest"
+                  placeholder="인증 코드"
+                />
+              </div>
+              <p className="mt-3 text-xs text-gray-500">
+                <Link href={nextParam ? `/login?next=${encodeURIComponent(nextParam)}` : "/login"} className="underline underline-offset-2 hover:text-gray-700">
+                  다른 이메일로 받기
+                </Link>
+              </p>
+            </div>
+          ) : (
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-1" htmlFor="login-email">이메일</label>
               <div className="relative">
                 <User className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" size={18} />
                 <input
+                  id="login-email"
                   type="email"
-                  name="username"
+                  name="email"
                   required
                   className="w-full pl-10 pr-4 py-3 border border-gray-200 rounded-xl focus:ring-2 focus:ring-indigo-500 focus:border-transparent outline-none transition-all"
                   placeholder="admin@example.com"
                 />
               </div>
+              <p className="mt-2 text-xs text-gray-500">관리자가 등록한 이메일로 인증 코드를 보냅니다.</p>
             </div>
+          )}
 
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">비밀번호</label>
-              <div className="relative">
-                <Lock className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" size={18} />
-                <input
-                  type="password"
-                  name="password"
-                  required
-                  className="w-full pl-10 pr-4 py-3 border border-gray-200 rounded-xl focus:ring-2 focus:ring-indigo-500 focus:border-transparent outline-none transition-all"
-                  placeholder="••••••••"
-                />
-              </div>
-            </div>
-          </div>
-
-          <SubmitButton />
+          <SubmitButton label={codeStep ? "확인" : "인증 코드 받기"} pendingLabel={codeStep ? "확인 중..." : "보내는 중..."} />
         </form>
+        <p className="mt-6 text-center text-xs text-gray-400">
+          <Link href="/legal/terms" className="underline underline-offset-2 hover:text-gray-600">이용약관</Link>
+          <span className="mx-2">·</span>
+          <Link href="/legal/privacy" className="underline underline-offset-2 hover:text-gray-600">개인정보처리방침</Link>
+        </p>
       </div>
     </div>
   );

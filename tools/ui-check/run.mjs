@@ -103,12 +103,16 @@ for (const [n, f] of suite.flows.entries()) {
   try {
     if (suite.web) {
       await page.goto(suite.base + "/login", { timeout: 120000 }); await settle();
-      await page.locator('input[type="email"]').fill(`${f.user}@example.com`); await page.locator('input[type="password"]').fill("test1234");
-      await page.locator('button[type="submit"]').click();
+      // 웹도 이메일 인증 코드로 들어간다 (가짜 인증 서버의 코드는 123456)
+      await page.locator('input[type="email"]').fill(`${f.user}@example.com`); await page.locator('button[type="submit"]').click();
+      await page.locator('input[name="code"]').fill("123456", { timeout: 30000 }); await page.locator('button[type="submit"]').click();
     } else {
       await page.goto(suite.base + "/", { timeout: 120000 }); await settle();
-      await page.getByPlaceholder("이메일").fill(`${f.user}@example.com`, { timeout: 60000 }); await page.getByPlaceholder("비밀번호").fill("test1234");
-      await page.getByText("로그인", { exact: true }).last().click();
+      await page.getByPlaceholder("이메일").fill(`${f.user}@example.com`, { timeout: 60000 });
+      // 두 앱 모두 이메일 인증 코드로 들어간다 (가짜 인증 서버의 코드는 123456)
+      await page.getByText("인증 코드 받기", { exact: true }).click();
+      await page.getByPlaceholder("인증 코드").fill("123456", { timeout: 15000 });
+      await page.getByText("확인", { exact: true }).last().click();
     }
     await page.waitForFunction(() => !location.pathname.includes("login"), null, { timeout: 30000 }); await settle();
     for (const [si, [kind, a, b]] of f.steps.entries()) {

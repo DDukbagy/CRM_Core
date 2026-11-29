@@ -90,7 +90,7 @@ webcheck: ## Web lint + type check
 	@cd frontend && npm run lint && npx tsc --noEmit
 
 .PHONY: webe2e
-webe2e: ## Web browser tests (Playwright). Needs make web + make api running and E2E_EMAIL, E2E_PASSWORD (instructor). Args: ARGS="-g 명세"
+webe2e: ## Web browser tests (Playwright). Needs web + api running against the mock auth server (tools/ui-check) and E2E_EMAIL, E2E_CODE (instructor). Args: ARGS="-g 명세"
 	@cd frontend && npx playwright test $(ARGS)
 
 .PHONY: ccheck
