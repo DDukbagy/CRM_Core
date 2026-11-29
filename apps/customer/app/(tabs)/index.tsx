@@ -1,5 +1,6 @@
 // 홈 탭: 오늘·이번 주·이번 달 예약, 알림
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Ionicons } from "@expo/vector-icons";
 import {
   View,
   Text,
@@ -13,15 +14,16 @@ import {
 } from "react-native";
 import { useFocusEffect, useNavigation } from "expo-router";
 import { apiFetch } from "@/lib/api";
-import type { UserRead, BookingRead } from "@/types/api";
+import type { UserRead, BookingRead, CustomerPassRead } from "@/types/api";
+import { PassBar } from "@/components/PassBar";
 import { toLocalDateStr } from "@/lib/bookingUtils";
 
 const SCREEN_W = Dimensions.get("window").width;
 const PANEL_W = Math.min(SCREEN_W * 0.82, 340);
 
 const statusColor: Record<string, string> = {
-  REQUESTED: "#f59e0b", CONFIRMED: "#10b981", CANCEL_REQUESTED: "#f97316",
-  CANCELLED: "#ef4444", COMPLETED: "#6b7280",
+  REQUESTED: "#8a4200", CONFIRMED: "#111715", CANCEL_REQUESTED: "#8a4200",
+  CANCELLED: "#a32116", COMPLETED: "#55605a",
 };
 const statusLabel: Record<string, string> = {
   REQUESTED: "신청됨", CONFIRMED: "확정", CANCEL_REQUESTED: "취소 신청중",
@@ -84,8 +86,9 @@ function BookingCard({ b }: { b: BookingRead }) {
     <View style={[s.card, isUrgent && s.urgentCard]}>
       <View style={s.cardHeader}>
         <Text style={[s.cardTopic, isUrgent && s.urgentTopic]}>{b.topic}</Text>
-        <View style={[s.badge, { backgroundColor: statusColor[b.status] ?? "#6b7280" }]}>
-          <Text style={s.badgeText}>{statusLabel[b.status] ?? b.status}</Text>
+        <View style={s.badge}>
+          <View style={[s.badgeDot, { backgroundColor: statusColor[b.status] ?? "#55605a" }]} />
+          <Text style={[s.badgeText, { color: statusColor[b.status] ?? "#55605a" }]}>{statusLabel[b.status] ?? b.status}</Text>
         </View>
       </View>
       <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
@@ -117,6 +120,7 @@ function Section({ title, items }: { title: string; items: BookingRead[] }) {
 
 export default function HomeScreen() {
   const [user, setUser] = useState<UserRead | null>(null);
+  const [activePass, setActivePass] = useState<CustomerPassRead | null>(null);
   const [todayBookings, setTodayBookings] = useState<BookingRead[]>([]);
   const [weekBookings, setWeekBookings] = useState<BookingRead[]>([]);
   const [monthBookings, setMonthBookings] = useState<BookingRead[]>([]);
@@ -136,11 +140,11 @@ export default function HomeScreen() {
         // 예약 확정 알림 (updated_at 기준 최근)
         result.push({
           key: `confirmed-${b.id}`,
-          icon: "✅",
+          icon: "checkmark-circle-outline",
           message: "예약이 확정되었습니다",
           sub: `${b.when} · ${b.topic ?? "레슨"}`,
           timeKey: b.updated_at,
-          color: "#10b981",
+          color: "#111715",
         });
 
         // 3일 이내 일정 알림
@@ -150,11 +154,11 @@ export default function HomeScreen() {
           const label = diffDays === 0 ? "오늘" : diffDays === 1 ? "내일" : `${diffDays}일 후`;
           result.push({
             key: `upcoming-${b.id}`,
-            icon: "📅",
+            icon: "calendar-outline",
             message: `${label} 레슨 일정이 있습니다`,
             sub: `${b.when} · ${b.topic ?? "레슨"}`,
             timeKey: b.when,
-            color: "#3b82f6",
+            color: "#55605a",
           });
         }
       }
@@ -189,7 +193,7 @@ export default function HomeScreen() {
     navigation.setOptions({
       headerRight: () => (
         <Pressable onPress={openNotif} style={{ marginRight: 16, padding: 4 }}>
-          <Text style={{ fontSize: 20 }}>🔔</Text>
+          <Ionicons name="notifications-outline" size={22} color="#111715" />
         </Pressable>
       ),
     });
@@ -197,11 +201,13 @@ export default function HomeScreen() {
 
   async function load() {
     try {
-      const [me, data] = await Promise.all([
+      const [me, data, passes] = await Promise.all([
         apiFetch<UserRead>("/users/me"),
         apiFetch<BookingRead[]>("/bookings/me"),
+        apiFetch<CustomerPassRead[]>("/passes/me").catch(() => [] as CustomerPassRead[]),  // 수강권을 못 읽어도 홈은 보여 준다
       ]);
       setUser(me);
+      setActivePass((Array.isArray(passes) ? passes : []).find(p => p.status === "ACTIVE") ?? null);
 
       const rawList = Array.isArray(data) ? data : [];
       // 알림용: 전체 보관 (최신 업데이트 순)
@@ -243,10 +249,22 @@ export default function HomeScreen() {
         style={s.container}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => { setRefreshing(true); load(); }} />}
       >
+        {/* 내 수강권: 남은 횟수를 막대로 보여 준다 */}
         <View style={s.welcomeCard}>
-          <Text style={s.welcomeGreet}>안녕하세요 👋</Text>
           <Text style={s.welcomeName}>{user?.display_name ?? "고객"} 님</Text>
-          <Text style={s.welcomeEmail}>{user?.email}</Text>
+          {activePass ? (
+            <>
+              <View style={s.passRow}>
+                <Text style={s.passName} numberOfLines={1}>{activePass.pass_name}</Text>
+                <Text style={s.passCount}>
+                  <Text style={s.passLeft}>{activePass.sessions_remaining}</Text> / {activePass.sessions_total}회 남음
+                </Text>
+              </View>
+              <PassBar total={activePass.sessions_total} used={activePass.sessions_used} />
+            </>
+          ) : (
+            <Text style={s.welcomeEmail}>사용 중인 수강권이 없습니다</Text>
+          )}
         </View>
 
         <Section title={`오늘 (${today})`} items={todayBookings} />
@@ -274,7 +292,7 @@ export default function HomeScreen() {
               ) : (
                 notifItems.map(n => (
                   <View key={n.key} style={ns.item}>
-                    <Text style={ns.itemIcon}>{n.icon}</Text>
+                    <Ionicons name={n.icon as any} color={n.color} style={ns.itemIcon} />
                     <View style={{ flex: 1 }}>
                       <Text style={[ns.itemTitle, { color: n.color }]}>{n.message}</Text>
                       <Text style={ns.itemMeta}>{n.sub}</Text>
@@ -305,42 +323,46 @@ const ns = StyleSheet.create({
   header: {
     flexDirection: "row", justifyContent: "space-between", alignItems: "center",
     paddingHorizontal: 20, paddingTop: 56, paddingBottom: 16,
-    borderBottomWidth: 1, borderBottomColor: "#f3f4f6",
+    borderBottomWidth: 1, borderBottomColor: "#f4f6f4",
   },
-  headerTitle: { fontSize: 18, fontWeight: "700", color: "#111" },
+  headerTitle: { fontSize: 18, fontFamily: "NotoSansKR_700Bold", color: "#111715" },
   closeBtn: { padding: 6 },
-  closeTxt: { fontSize: 18, color: "#9ca3af" },
+  closeTxt: { fontSize: 18, fontFamily: "NotoSansKR_400Regular", color: "#6b7872" },
   empty: { alignItems: "center", paddingTop: 60 },
-  emptyTxt: { color: "#9ca3af", fontSize: 14 },
+  emptyTxt: { color: "#6b7872", fontSize: 14, fontFamily: "NotoSansKR_400Regular" },
   item: {
     flexDirection: "row", alignItems: "center", gap: 12,
-    paddingHorizontal: 20, paddingVertical: 14,
-    borderBottomWidth: 1, borderBottomColor: "#f9fafb",
+    paddingHorizontal: 20, paddingVertical: 16,
+    borderBottomWidth: 1, borderBottomColor: "#eef2ec",
   },
-  itemIcon: { fontSize: 18, flexShrink: 0 },
-  itemTitle: { fontSize: 13, fontWeight: "700", marginBottom: 2 },
-  itemMeta: { fontSize: 12, color: "#6b7280" },
-  itemTime: { fontSize: 11, color: "#9ca3af", flexShrink: 0 },
+  itemIcon: { fontSize: 18, fontFamily: "NotoSansKR_400Regular", flexShrink: 0 },
+  itemTitle: { fontSize: 13, fontFamily: "NotoSansKR_700Bold", marginBottom: 2 },
+  itemMeta: { fontSize: 12, fontFamily: "NotoSansKR_400Regular", color: "#55605a" },
+  itemTime: { fontSize: 11, fontFamily: "NotoSansKR_400Regular", color: "#6b7872", flexShrink: 0 },
 });
 
 const s = StyleSheet.create({
-  container: { flex: 1, backgroundColor: "#f9fafb" },
+  container: { flex: 1, backgroundColor: "#eef2ec" },
   center: { flex: 1, alignItems: "center", justifyContent: "center" },
-  welcomeCard: { margin: 16, padding: 20, backgroundColor: "#1a1a1a", borderRadius: 16 },
-  welcomeGreet: { color: "#9ca3af", fontSize: 14, marginBottom: 4 },
-  welcomeName: { color: "#fff", fontSize: 22, fontWeight: "700" },
-  welcomeEmail: { color: "#6b7280", fontSize: 13, marginTop: 4 },
-  section: { fontSize: 15, fontWeight: "700", marginHorizontal: 16, marginTop: 16, marginBottom: 8, color: "#374151" },
-  emptyCard: { marginHorizontal: 16, padding: 16, backgroundColor: "#fff", borderRadius: 12, alignItems: "center" },
-  emptyText: { color: "#9ca3af", fontSize: 13 },
-  card: { marginHorizontal: 16, marginBottom: 8, padding: 14, backgroundColor: "#fff", borderRadius: 12, elevation: 2 },
-  urgentCard: { backgroundColor: "#fff7ed", borderWidth: 1.5, borderColor: "#f97316" },
+  welcomeCard: { margin: 16, padding: 20, backgroundColor: "#fff", borderRadius: 16, borderWidth: 1, borderColor: "#dde2de", gap: 12 },
+  welcomeName: { color: "#111715", fontSize: 20, fontFamily: "NotoSansKR_500Medium" },
+  welcomeEmail: { color: "#55605a", fontSize: 13, fontFamily: "NotoSansKR_400Regular" },
+  passRow: { flexDirection: "row", alignItems: "baseline", justifyContent: "space-between", gap: 12 },
+  passName: { flex: 1, fontSize: 13, fontFamily: "NotoSansKR_400Regular", color: "#55605a" },
+  passCount: { fontSize: 13, fontFamily: "NotoSansKR_400Regular", color: "#55605a", fontVariant: ["tabular-nums"] },
+  passLeft: { fontSize: 20, fontFamily: "NotoSansKR_500Medium", color: "#111715" },
+  section: { fontSize: 15, fontFamily: "NotoSansKR_700Bold", marginHorizontal: 16, marginTop: 16, marginBottom: 8, color: "#55605a" },
+  emptyCard: { marginHorizontal: 16, padding: 16, backgroundColor: "#fff", borderRadius: 12, alignItems: "center", borderWidth: 1, borderColor: "#dde2de" },
+  emptyText: { color: "#6b7872", fontSize: 13, fontFamily: "NotoSansKR_400Regular" },
+  card: { marginHorizontal: 16, marginBottom: 8, padding: 16, backgroundColor: "#fff", borderRadius: 12, borderWidth: 1, borderColor: "#dde2de" },
+  urgentCard: { borderColor: "#cdd3cf" },
   cardHeader: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginBottom: 4 },
-  cardTopic: { fontSize: 14, fontWeight: "600", flex: 1 },
-  urgentTopic: { color: "#c2410c" },
-  badge: { paddingHorizontal: 8, paddingVertical: 3, borderRadius: 20 },
-  badgeText: { color: "#fff", fontSize: 11, fontWeight: "600" },
-  cardMeta: { fontSize: 12, color: "#6b7280" },
-  urgentBadge: { backgroundColor: "#f97316", paddingHorizontal: 8, paddingVertical: 2, borderRadius: 20 },
-  urgentBadgeTxt: { color: "#fff", fontSize: 11, fontWeight: "700" },
+  cardTopic: { fontSize: 14, fontFamily: "NotoSansKR_500Medium", flex: 1 },
+  urgentTopic: { color: "#111715" },
+  badge: { flexDirection: "row", alignItems: "center", gap: 6 },
+  badgeDot: { width: 6, height: 6, borderRadius: 3 },
+  badgeText: { fontSize: 12, fontFamily: "NotoSansKR_500Medium" },
+  cardMeta: { fontSize: 12, fontFamily: "NotoSansKR_400Regular", color: "#55605a" },
+  urgentBadge: {},
+  urgentBadgeTxt: { color: "#8a4200", fontSize: 12, fontFamily: "NotoSansKR_500Medium", fontVariant: ["tabular-nums"] },
 });

@@ -106,7 +106,7 @@ function MonthGrid({
                     ? (rep.cancel_reason ? rep.cancel_reason.slice(0, 4) : "거절")
                     : (rep.topic ? rep.topic.slice(0, 4) : null);
                   const label = detail ? `${shortName}·${detail}` : shortName;
-                  const color = isCancelled ? "#9ca3af" : (STATUS_COLOR[rep.status] ?? "#9ca3af");
+                  const color = isCancelled ? "#6b7872" : (STATUS_COLOR[rep.status] ?? "#6b7872");
                   return (
                     <View key={gi} style={[mg.chip, { backgroundColor: color + "20", borderLeftColor: color, borderLeftWidth: 2 }]}>
                       <Text style={[mg.chipTxt, { color }]} numberOfLines={1}>{label}</Text>
@@ -126,24 +126,24 @@ function MonthGrid({
 const mg = StyleSheet.create({
   wrap: { flex: 1, backgroundColor: "#fff" },
   header: { flexDirection: "row" },
-  dayLabel: { flex: 1, textAlign: "center", fontSize: 12, fontWeight: "600", color: "#9ca3af", paddingVertical: 8 },
-  sun: { color: "#ef4444" },
-  sat: { color: "#3b82f6" },
+  dayLabel: { flex: 1, textAlign: "center", fontSize: 12, fontFamily: "NotoSansKR_500Medium", color: "#6b7872", paddingVertical: 8 },
+  sun: { color: "#a32116" },
+  sat: { color: "#55605a" },
   week: { flex: 1, flexDirection: "row" },
-  cell: { flex: 1, borderWidth: 0.5, borderColor: "#f3f4f6", padding: 4, overflow: "hidden" },
-  numWrap: { width: 22, height: 22, borderRadius: 11, alignItems: "center", justifyContent: "center", marginBottom: 2 },
-  todayWrap: { backgroundColor: "#1a1a1a" },
-  selectedWrap: { backgroundColor: "#16a34a" },
-  num: { fontSize: 12, fontWeight: "500", color: "#111" },
-  whiteNum: { color: "#fff", fontWeight: "700" },
+  cell: { flex: 1, borderWidth: 0.5, borderColor: "#f4f6f4", padding: 4, overflow: "hidden" },
+  numWrap: { width: 22, height: 22, borderRadius: 12, alignItems: "center", justifyContent: "center", marginBottom: 2 },
+  todayWrap: { backgroundColor: "#111715" },
+  selectedWrap: { backgroundColor: "#111715" },
+  num: { fontSize: 12, fontFamily: "NotoSansKR_500Medium", color: "#111715" },
+  whiteNum: { color: "#fff", fontFamily: "NotoSansKR_700Bold" },
   chip: { borderRadius: 3, paddingHorizontal: 4, paddingVertical: 1, marginBottom: 2 },
-  chipTxt: { fontSize: 9, fontWeight: "700" },
-  more: { fontSize: 9, color: "#9ca3af" },
-  holidayCell: { backgroundColor: "#fff7ed" },
-  holidayChip: { backgroundColor: "#fee2e2", borderRadius: 3, paddingHorizontal: 4, paddingVertical: 1, marginBottom: 2, alignSelf: "flex-start" },
-  holidayTxt: { fontSize: 9, fontWeight: "700", color: "#dc2626" },
+  chipTxt: { fontSize: 11, fontFamily: "NotoSansKR_700Bold" },
+  more: { fontSize: 11, fontFamily: "NotoSansKR_400Regular", color: "#6b7872" },
+  holidayCell: { backgroundColor: "#ffefd9" },
+  holidayChip: { backgroundColor: "#fde8e6", borderRadius: 3, paddingHorizontal: 4, paddingVertical: 1, marginBottom: 2, alignSelf: "flex-start" },
+  holidayTxt: { fontSize: 11, fontFamily: "NotoSansKR_700Bold", color: "#a32116" },
   noLessonWrap: { flex: 1, alignItems: "center", justifyContent: "center" },
-  noLessonTxt: { fontSize: 9, fontWeight: "700", color: "#9ca3af", textAlign: "center" },
+  noLessonTxt: { fontSize: 11, fontFamily: "NotoSansKR_700Bold", color: "#6b7872", textAlign: "center" },
 });
 
 // DayPanel
@@ -330,30 +330,30 @@ function DayPanel({
                   ) : groups.map((group, gi) => {
                     const b = group.bookings[0];
                     const isCancelled = ti === 2;
-                    const color = isCancelled ? "#9ca3af" : (STATUS_COLOR[b.status] ?? "#9ca3af");
+                    const color = isCancelled ? "#6b7872" : (STATUS_COLOR[b.status] ?? "#6b7872");
                     return (
                       <View key={`${ti}-${gi}`} style={[dp.bookCard, { borderLeftColor: color, opacity: isCancelled ? 0.65 : 1 }]}>
                         <View style={dp.bookTop}>
                           <View style={[dp.badge, { backgroundColor: color + "20" }]}>
                             <Text style={[dp.badgeTxt, { color }]}>{STATUS_LABEL[b.status] ?? b.status}</Text>
                           </View>
-                          <Text style={[dp.customerName, isCancelled && { color: "#9ca3af" }]}>{customerMap[b.guest_id] ?? b.guest_id.slice(0, 8)}</Text>
+                          <Text style={[dp.customerName, isCancelled && { color: "#6b7872" }]}>{customerMap[b.guest_id] ?? b.guest_id.slice(0, 8)}</Text>
                         </View>
                         {group.startTime && group.endTime && (
-                          <Text style={[dp.bookTime, isCancelled && { color: "#9ca3af" }]}>{fmtTime(group.startTime)} ~ {fmtTime(group.endTime)}</Text>
+                          <Text style={[dp.bookTime, isCancelled && { color: "#6b7872" }]}>{fmtTime(group.startTime)} ~ {fmtTime(group.endTime)}</Text>
                         )}
-                        {b.topic ? <Text style={[dp.topic, isCancelled && { color: "#9ca3af" }]}>{b.topic}</Text> : null}
+                        {b.topic ? <Text style={[dp.topic, isCancelled && { color: "#6b7872" }]}>{b.topic}</Text> : null}
                         {isCancelled && b.cancel_reason && (
-                          <Text style={{ fontSize: 11, color: "#9ca3af", marginTop: 2 }}>사유: {b.cancel_reason}</Text>
+                          <Text style={{ fontSize: 11, fontFamily: "NotoSansKR_400Regular", color: "#6b7872", marginTop: 2 }}>사유: {b.cancel_reason}</Text>
                         )}
                         {b.status === "REQUESTED" && (
                           <View style={dp.actions}>
                             {date > today && (
-                              <Pressable style={[dp.actionBtn, { backgroundColor: "#3b82f6" }]} onPress={() => onAction(b.id, "confirm")}>
+                              <Pressable style={[dp.actionBtn, { backgroundColor: "#55605a" }]} onPress={() => onAction(b.id, "confirm")}>
                                 <Text style={dp.actionTxt}>확정</Text>
                               </Pressable>
                             )}
-                            <Pressable style={[dp.actionBtn, { backgroundColor: "#9ca3af" }]} onPress={() => onAction(b.id, "decline")}>
+                            <Pressable style={[dp.actionBtn, { backgroundColor: "#6b7872" }]} onPress={() => onAction(b.id, "decline")}>
                               <Text style={dp.actionTxt}>거절</Text>
                             </Pressable>
                           </View>
@@ -362,10 +362,10 @@ function DayPanel({
                           <View>
                             <Text style={dp.cancelReqTxt}>고객이 취소를 신청했습니다</Text>
                             <View style={dp.actions}>
-                              <Pressable style={[dp.actionBtn, { backgroundColor: "#ef4444" }]} onPress={() => onAction(b.id, "approve-cancel")}>
+                              <Pressable style={[dp.actionBtn, { backgroundColor: "#a32116" }]} onPress={() => onAction(b.id, "approve-cancel")}>
                                 <Text style={dp.actionTxt}>취소 승인</Text>
                               </Pressable>
-                              <Pressable style={[dp.actionBtn, { backgroundColor: "#3b82f6" }]} onPress={() => onAction(b.id, "reject-cancel")}>
+                              <Pressable style={[dp.actionBtn, { backgroundColor: "#55605a" }]} onPress={() => onAction(b.id, "reject-cancel")}>
                                 <Text style={dp.actionTxt}>취소 거절</Text>
                               </Pressable>
                             </View>
@@ -373,10 +373,10 @@ function DayPanel({
                         )}
                         {b.status === "CONFIRMED" && date <= today && (
                           <View style={dp.actions}>
-                            <Pressable style={[dp.actionBtn, { backgroundColor: "#16a34a" }]} onPress={() => onAction(b.id, "complete")}>
+                            <Pressable style={[dp.actionBtn, { backgroundColor: "#111715" }]} onPress={() => onAction(b.id, "complete")}>
                               <Text style={dp.actionTxt}>완료</Text>
                             </Pressable>
-                            <Pressable style={[dp.actionBtn, { backgroundColor: "#ef4444" }]} onPress={() => onAction(b.id, "no-show")}>
+                            <Pressable style={[dp.actionBtn, { backgroundColor: "#a32116" }]} onPress={() => onAction(b.id, "no-show")}>
                               <Text style={dp.actionTxt}>노쇼</Text>
                             </Pressable>
                           </View>
@@ -437,13 +437,13 @@ function DayPanel({
 
         {isHoliday && (
           <View style={dp.holidayBanner}>
-            <Text style={dp.holidayBannerTxt}>🔴 휴무일 {hasWorkOverride ? `— ${workOverrideSlotIds.size}개 시간 활성화됨` : "— 시간 활성화로 특정 시간만 열 수 있습니다"}</Text>
+            <Text style={dp.holidayBannerTxt}>휴무일 {hasWorkOverride ? `— ${workOverrideSlotIds.size}개 시간 활성화됨` : "— 시간 활성화로 특정 시간만 열 수 있습니다"}</Text>
           </View>
         )}
         {isRecurringOff && (
-          <View style={[dp.holidayBanner, { backgroundColor: hasWorkOverride ? "#f0fdf4" : "#f3f4f6" }]}>
-            <Text style={[dp.holidayBannerTxt, { color: hasWorkOverride ? "#16a34a" : "#6b7280" }]}>
-              {hasWorkOverride ? `✅ ${workOverrideSlotIds.size}개 시간 활성화됨` : "⛔ 정기 휴무 요일 — 시간 활성화로 특정 시간만 열 수 있습니다"}
+          <View style={[dp.holidayBanner, { backgroundColor: hasWorkOverride ? "#eef1ee" : "#f4f6f4" }]}>
+            <Text style={[dp.holidayBannerTxt, { color: hasWorkOverride ? "#111715" : "#55605a" }]}>
+              {hasWorkOverride ? `${workOverrideSlotIds.size}개 시간 활성화됨` : "정기 휴무 요일 — 시간 활성화로 특정 시간만 열 수 있습니다"}
             </Text>
           </View>
         )}
@@ -524,7 +524,7 @@ function DayPanel({
           <View style={dp.selectSheet}>
             <View style={dp.selectHeader}>
               <Text style={dp.selectTitle}>시간 활성화</Text>
-              <Text style={{ fontSize: 11, color: "#9ca3af", marginTop: 2 }}>레슨을 열 시간을 선택하세요</Text>
+              <Text style={{ fontSize: 11, fontFamily: "NotoSansKR_400Regular", color: "#6b7872", marginTop: 2 }}>레슨을 열 시간을 선택하세요</Text>
               <View style={{ flexDirection: "row", gap: 8 }}>
                 <Pressable style={dp.cancelSelectBtn} onPress={() => setActivateMode(false)}>
                   <Text style={dp.cancelSelectTxt}>취소</Text>
@@ -546,11 +546,11 @@ function DayPanel({
                   <View style={[dp.checkbox, isOn && dp.checkboxGreen]}>
                     {isOn && <Text style={dp.checkmark}>✓</Text>}
                   </View>
-                  <Text style={[dp.slotTime, !isOn && { color: "#9ca3af" }]}>
+                  <Text style={[dp.slotTime, !isOn && { color: "#6b7872" }]}>
                     {fmtTime(slot.start_time)} ~ {fmtTime(slot.end_time)}
                   </Text>
                   {hasBooking
-                    ? <View style={[dp.activatedBadge, { backgroundColor: "#dbeafe" }]}><Text style={[dp.activatedTxt, { color: "#1d4ed8" }]}>예약있음</Text></View>
+                    ? <View style={[dp.activatedBadge, { backgroundColor: "#eef1ee" }]}><Text style={[dp.activatedTxt, { color: "#55605a" }]}>예약있음</Text></View>
                     : isOn && <View style={dp.activatedBadge}><Text style={dp.activatedTxt}>활성화</Text></View>
                   }
                 </Pressable>
@@ -564,71 +564,71 @@ function DayPanel({
 }
 
 const dp = StyleSheet.create({
-  wrap: { flex: 1, backgroundColor: "#fff", borderTopLeftRadius: 20, borderTopRightRadius: 20, paddingHorizontal: 20, paddingTop: 12, borderTopWidth: 1, borderTopColor: "#e5e7eb" },
-  handle: { width: 36, height: 4, backgroundColor: "#d1d5db", borderRadius: 2, alignSelf: "center", marginBottom: 14 },
+  wrap: { flex: 1, backgroundColor: "#fff", borderTopLeftRadius: 20, borderTopRightRadius: 20, paddingHorizontal: 20, paddingTop: 12, borderTopWidth: 1, borderTopColor: "#dde2de" },
+  handle: { width: 36, height: 4, backgroundColor: "#cdd3cf", borderRadius: 2, alignSelf: "center", marginBottom: 16 },
   header: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginBottom: 12 },
   headerRight: { flexDirection: "row", alignItems: "center" },
-  dateTitle: { fontSize: 16, fontWeight: "700", color: "#111" },
-  timelineBtn: { backgroundColor: "#f0fdf4", paddingHorizontal: 10, paddingVertical: 5, borderRadius: 20 },
-  timelineTxt: { fontSize: 12, color: "#16a34a", fontWeight: "600" },
-  closeTxt: { fontSize: 16, color: "#9ca3af" },
-  sectionTitle: { fontSize: 13, fontWeight: "600", color: "#6b7280", marginBottom: 8, marginTop: 4 },
-  empty: { textAlign: "center", color: "#9ca3af", fontSize: 13, marginVertical: 12 },
-  bookCard: { borderLeftWidth: 3, backgroundColor: "#f9fafb", borderRadius: 10, padding: 14, marginBottom: 10 },
+  dateTitle: { fontSize: 16, fontFamily: "NotoSansKR_700Bold", color: "#111715" },
+  timelineBtn: { backgroundColor: "#eef1ee", paddingHorizontal: 10, paddingVertical: 4, borderRadius: 10 },
+  timelineTxt: { fontSize: 12, color: "#111715", fontFamily: "NotoSansKR_500Medium" },
+  closeTxt: { fontSize: 16, fontFamily: "NotoSansKR_400Regular", color: "#6b7872" },
+  sectionTitle: { fontSize: 13, fontFamily: "NotoSansKR_500Medium", color: "#55605a", marginBottom: 8, marginTop: 4 },
+  empty: { textAlign: "center", color: "#6b7872", fontSize: 13, fontFamily: "NotoSansKR_400Regular", marginVertical: 12 },
+  bookCard: { borderLeftWidth: 3, backgroundColor: "#eef2ec", borderRadius: 10, padding: 16, marginBottom: 10 },
   bookTop: { flexDirection: "row", alignItems: "center", gap: 8, marginBottom: 4 },
-  badge: { paddingHorizontal: 8, paddingVertical: 3, borderRadius: 20 },
-  badgeTxt: { fontSize: 11, fontWeight: "600" },
-  customerName: { fontSize: 15, fontWeight: "600", color: "#111" },
-  topic: { fontSize: 13, color: "#6b7280", marginBottom: 6 },
+  badge: { paddingHorizontal: 8, paddingVertical: 4, borderRadius: 10 },
+  badgeTxt: { fontSize: 11, fontFamily: "NotoSansKR_500Medium" },
+  customerName: { fontSize: 15, fontFamily: "NotoSansKR_500Medium", color: "#111715" },
+  topic: { fontSize: 13, fontFamily: "NotoSansKR_400Regular", color: "#55605a", marginBottom: 6 },
   actions: { flexDirection: "row", gap: 8 },
   actionBtn: { flex: 1, padding: 10, borderRadius: 8, alignItems: "center" },
-  actionTxt: { color: "#fff", fontSize: 13, fontWeight: "600" },
-  bookTime: { fontSize: 13, color: "#6b7280", marginBottom: 4 },
-  cancelReqTxt: { fontSize: 12, color: "#c2410c", fontWeight: "600", marginBottom: 6, marginTop: 2 },
-  detailBtn: { marginTop: 8, padding: 8, borderRadius: 8, borderWidth: 1, borderColor: "#e5e7eb", alignItems: "center" },
-  detailBtnTxt: { fontSize: 12, color: "#6b7280", fontWeight: "600" },
+  actionTxt: { color: "#fff", fontSize: 13, fontFamily: "NotoSansKR_500Medium" },
+  bookTime: { fontSize: 13, fontFamily: "NotoSansKR_400Regular", color: "#55605a", marginBottom: 4 },
+  cancelReqTxt: { fontSize: 12, color: "#8a4200", fontFamily: "NotoSansKR_500Medium", marginBottom: 6, marginTop: 2 },
+  detailBtn: { marginTop: 8, padding: 8, borderRadius: 8, borderWidth: 1, borderColor: "#dde2de", alignItems: "center" },
+  detailBtnTxt: { fontSize: 12, color: "#55605a", fontFamily: "NotoSansKR_500Medium" },
   bookingHeader: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: 10, marginTop: 4 },
   tabRow: { flexDirection: "row", gap: 6 },
-  tabPill: { paddingHorizontal: 10, paddingVertical: 4, borderRadius: 20, borderWidth: 1, borderColor: "#e5e7eb", backgroundColor: "#f9fafb" },
-  tabPillActive: { borderColor: "#3b82f6", backgroundColor: "#eff6ff" },
-  tabPillTxt: { fontSize: 12, color: "#6b7280", fontWeight: "500" },
-  tabPillTxtActive: { color: "#3b82f6", fontWeight: "700" },
+  tabPill: { paddingHorizontal: 10, paddingVertical: 4, borderRadius: 10, borderWidth: 1, borderColor: "#dde2de", backgroundColor: "#eef2ec" },
+  tabPillActive: { borderColor: "#55605a", backgroundColor: "#eef1ee" },
+  tabPillTxt: { fontSize: 12, color: "#55605a", fontFamily: "NotoSansKR_500Medium" },
+  tabPillTxtActive: { color: "#55605a", fontFamily: "NotoSansKR_700Bold" },
   selectOverlay: { flex: 1, backgroundColor: "rgba(0,0,0,0.6)", justifyContent: "flex-end" },
   selectSheet: { backgroundColor: "#fff", borderTopLeftRadius: 20, borderTopRightRadius: 20, padding: 20, paddingBottom: 40 },
   selectHeader: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginBottom: 16 },
-  selectTitle: { fontSize: 16, fontWeight: "700", color: "#111" },
+  selectTitle: { fontSize: 16, fontFamily: "NotoSansKR_700Bold", color: "#111715" },
   slotHeader: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginTop: 12, marginBottom: 8 },
-  blockBtn: { backgroundColor: "#fef3c7", paddingHorizontal: 10, paddingVertical: 4, borderRadius: 8 },
-  blockTxt: { fontSize: 12, color: "#92400e", fontWeight: "600" },
-  timeSelectBtn: { backgroundColor: "#eff6ff", paddingHorizontal: 10, paddingVertical: 4, borderRadius: 8 },
-  timeSelectTxt: { fontSize: 12, color: "#1d4ed8", fontWeight: "600" },
-  cancelSelectBtn: { backgroundColor: "#e5e7eb", paddingHorizontal: 10, paddingVertical: 4, borderRadius: 8 },
-  cancelSelectTxt: { fontSize: 12, color: "#374151", fontWeight: "600" },
-  completeBtn: { backgroundColor: "#16a34a", paddingHorizontal: 12, paddingVertical: 4, borderRadius: 8 },
-  completeBtnTxt: { fontSize: 12, color: "#fff", fontWeight: "700" },
-  slotRow: { flexDirection: "row", alignItems: "center", backgroundColor: "#f9fafb", borderRadius: 8, padding: 12, marginBottom: 8 },
-  slotRowSelected: { backgroundColor: "#dbeafe", borderWidth: 1.5, borderColor: "#3b82f6" },
-  slotRowInactive: { backgroundColor: "#f3f4f6", opacity: 0.7 },
-  slotTime: { fontSize: 14, fontWeight: "600", color: "#111", flex: 1 },
-  slotTimeInactive: { color: "#9ca3af" },
-  checkbox: { width: 24, height: 24, borderRadius: 12, borderWidth: 2, borderColor: "#d1d5db", backgroundColor: "#fff", alignItems: "center", justifyContent: "center", marginRight: 12 },
-  checkboxOn: { borderColor: "#3b82f6", backgroundColor: "#3b82f6" },
-  checkmark: { color: "#fff", fontSize: 14, fontWeight: "700", lineHeight: 17 },
-  unblockBtn: { backgroundColor: "#dcfce7", paddingHorizontal: 10, paddingVertical: 4, borderRadius: 8 },
-  unblockTxt: { fontSize: 12, color: "#15803d", fontWeight: "600" },
-  overrideBtn: { backgroundColor: "#dbeafe", paddingHorizontal: 10, paddingVertical: 4, borderRadius: 8 },
-  overrideTxt: { fontSize: 12, color: "#1e40af", fontWeight: "600" },
-  activateBtn: { backgroundColor: "#f0fdf4", paddingHorizontal: 10, paddingVertical: 4, borderRadius: 8, borderWidth: 1, borderColor: "#86efac" },
-  activateTxt: { fontSize: 12, color: "#16a34a", fontWeight: "600" },
-  slotRowBlocked: { backgroundColor: "#f9fafb", opacity: 0.6 },
-  slotRowActivated: { backgroundColor: "#f0fdf4", borderWidth: 1.5, borderColor: "#86efac" },
-  activatedBadge: { backgroundColor: "#dcfce7", paddingHorizontal: 8, paddingVertical: 2, borderRadius: 20 },
-  activatedTxt: { fontSize: 11, color: "#16a34a", fontWeight: "600" },
-  checkboxGreen: { borderColor: "#16a34a", backgroundColor: "#16a34a" },
-  holidayBanner: { backgroundColor: "#fee2e2", borderRadius: 8, padding: 10, marginBottom: 8 },
-  holidayBannerTxt: { fontSize: 13, color: "#dc2626", fontWeight: "600", textAlign: "center" },
-  inactiveBadge: { backgroundColor: "#e5e7eb", borderRadius: 4, paddingHorizontal: 6, paddingVertical: 2 },
-  inactiveTxt: { fontSize: 11, color: "#6b7280", fontWeight: "600" },
+  blockBtn: { backgroundColor: "#ffefd9", paddingHorizontal: 10, paddingVertical: 4, borderRadius: 8 },
+  blockTxt: { fontSize: 12, color: "#8a4200", fontFamily: "NotoSansKR_500Medium" },
+  timeSelectBtn: { backgroundColor: "#eef1ee", paddingHorizontal: 10, paddingVertical: 4, borderRadius: 8 },
+  timeSelectTxt: { fontSize: 12, color: "#55605a", fontFamily: "NotoSansKR_500Medium" },
+  cancelSelectBtn: { backgroundColor: "#dde2de", paddingHorizontal: 10, paddingVertical: 4, borderRadius: 8 },
+  cancelSelectTxt: { fontSize: 12, color: "#55605a", fontFamily: "NotoSansKR_500Medium" },
+  completeBtn: { backgroundColor: "#111715", paddingHorizontal: 12, paddingVertical: 4, borderRadius: 8 },
+  completeBtnTxt: { fontSize: 12, color: "#fff", fontFamily: "NotoSansKR_700Bold" },
+  slotRow: { flexDirection: "row", alignItems: "center", backgroundColor: "#eef2ec", borderRadius: 8, padding: 12, marginBottom: 8 },
+  slotRowSelected: { backgroundColor: "#eef1ee", borderWidth: 1.5, borderColor: "#55605a" },
+  slotRowInactive: { backgroundColor: "#f4f6f4", opacity: 0.7 },
+  slotTime: { fontSize: 14, fontFamily: "NotoSansKR_500Medium", color: "#111715", flex: 1 },
+  slotTimeInactive: { color: "#6b7872" },
+  checkbox: { width: 24, height: 24, borderRadius: 12, borderWidth: 2, borderColor: "#cdd3cf", backgroundColor: "#fff", alignItems: "center", justifyContent: "center", marginRight: 12 },
+  checkboxOn: { borderColor: "#55605a", backgroundColor: "#55605a" },
+  checkmark: { color: "#fff", fontSize: 14, fontFamily: "NotoSansKR_700Bold", lineHeight: 17 },
+  unblockBtn: { backgroundColor: "#eef1ee", paddingHorizontal: 10, paddingVertical: 4, borderRadius: 8 },
+  unblockTxt: { fontSize: 12, color: "#111715", fontFamily: "NotoSansKR_500Medium" },
+  overrideBtn: { backgroundColor: "#eef1ee", paddingHorizontal: 10, paddingVertical: 4, borderRadius: 8 },
+  overrideTxt: { fontSize: 12, color: "#55605a", fontFamily: "NotoSansKR_500Medium" },
+  activateBtn: { backgroundColor: "#eef1ee", paddingHorizontal: 10, paddingVertical: 4, borderRadius: 8, borderWidth: 1, borderColor: "#cdd3cf" },
+  activateTxt: { fontSize: 12, color: "#111715", fontFamily: "NotoSansKR_500Medium" },
+  slotRowBlocked: { backgroundColor: "#eef2ec", opacity: 0.6 },
+  slotRowActivated: { backgroundColor: "#eef1ee", borderWidth: 1.5, borderColor: "#cdd3cf" },
+  activatedBadge: { backgroundColor: "#eef1ee", paddingHorizontal: 8, paddingVertical: 2, borderRadius: 10 },
+  activatedTxt: { fontSize: 11, color: "#111715", fontFamily: "NotoSansKR_500Medium" },
+  checkboxGreen: { borderColor: "#111715", backgroundColor: "#111715" },
+  holidayBanner: { backgroundColor: "#fde8e6", borderRadius: 8, padding: 10, marginBottom: 8 },
+  holidayBannerTxt: { fontSize: 13, color: "#a32116", fontFamily: "NotoSansKR_500Medium", textAlign: "center" },
+  inactiveBadge: { backgroundColor: "#dde2de", borderRadius: 4, paddingHorizontal: 6, paddingVertical: 2 },
+  inactiveTxt: { fontSize: 11, color: "#55605a", fontFamily: "NotoSansKR_500Medium" },
 });
 
 // TimelineView
@@ -659,8 +659,8 @@ function TimelineView({
         top: timeToY(slot.start_time),
         height: Math.max(timeDiff(slot.start_time, slot.end_time), HOUR_H * 0.5),
         label: `${fmtTime(slot.start_time)}~${fmtTime(slot.end_time)}  ${customerMap[b.guest_id] ?? ""} · ${b.topic ?? ""}`,
-        color: STATUS_COLOR[b.status] ?? "#9ca3af",
-        bg: (STATUS_COLOR[b.status] ?? "#9ca3af") + "18",
+        color: STATUS_COLOR[b.status] ?? "#6b7872",
+        bg: (STATUS_COLOR[b.status] ?? "#6b7872") + "18",
       });
     }
   });
@@ -673,8 +673,8 @@ function TimelineView({
         top: timeToY(slot.start_time),
         height: Math.max(timeDiff(slot.start_time, slot.end_time), HOUR_H * 0.5),
         label: `${fmtTime(slot.start_time)}~${fmtTime(slot.end_time)}  ${slot.is_active ? "가용" : "비활성"}`,
-        color: slot.is_active ? "#16a34a" : "#9ca3af",
-        bg: slot.is_active ? "#f0fdf4" : "#f9fafb",
+        color: slot.is_active ? "#111715" : "#6b7872",
+        bg: slot.is_active ? "#eef1ee" : "#eef2ec",
       });
     }
   });
@@ -697,11 +697,11 @@ function TimelineView({
             {dayBookings.map(b => {
               const slot = b.start_time && b.end_time ? { start_time: b.start_time, end_time: b.end_time } : null;
               return (
-                <View key={b.id} style={[tl.bkCard, { borderLeftColor: STATUS_COLOR[b.status] ?? "#9ca3af" }]}>
+                <View key={b.id} style={[tl.bkCard, { borderLeftColor: STATUS_COLOR[b.status] ?? "#6b7872" }]}>
                   <View style={tl.bkTop}>
                     <Text style={tl.bkName}>{customerMap[b.guest_id] ?? b.guest_id.slice(0, 8)}</Text>
-                    <View style={[tl.badge, { backgroundColor: (STATUS_COLOR[b.status] ?? "#9ca3af") + "20" }]}>
-                      <Text style={[tl.badgeTxt, { color: STATUS_COLOR[b.status] ?? "#9ca3af" }]}>
+                    <View style={[tl.badge, { backgroundColor: (STATUS_COLOR[b.status] ?? "#6b7872") + "20" }]}>
+                      <Text style={[tl.badgeTxt, { color: STATUS_COLOR[b.status] ?? "#6b7872" }]}>
                         {STATUS_LABEL[b.status] ?? b.status}
                       </Text>
                     </View>
@@ -711,21 +711,21 @@ function TimelineView({
                   {b.status === "REQUESTED" && (
                     <View style={tl.actions}>
                       {date > today && (
-                        <Pressable style={[tl.btn, { backgroundColor: "#3b82f6" }]} onPress={() => onAction(b.id, "confirm")}>
+                        <Pressable style={[tl.btn, { backgroundColor: "#55605a" }]} onPress={() => onAction(b.id, "confirm")}>
                           <Text style={tl.btnTxt}>확정</Text>
                         </Pressable>
                       )}
-                      <Pressable style={[tl.btn, { backgroundColor: "#9ca3af" }]} onPress={() => onAction(b.id, "decline")}>
+                      <Pressable style={[tl.btn, { backgroundColor: "#6b7872" }]} onPress={() => onAction(b.id, "decline")}>
                         <Text style={tl.btnTxt}>거절</Text>
                       </Pressable>
                     </View>
                   )}
                   {b.status === "CONFIRMED" && date <= today && (
                     <View style={tl.actions}>
-                      <Pressable style={[tl.btn, { backgroundColor: "#16a34a" }]} onPress={() => onAction(b.id, "complete")}>
+                      <Pressable style={[tl.btn, { backgroundColor: "#111715" }]} onPress={() => onAction(b.id, "complete")}>
                         <Text style={tl.btnTxt}>완료</Text>
                       </Pressable>
-                      <Pressable style={[tl.btn, { backgroundColor: "#ef4444" }]} onPress={() => onAction(b.id, "no-show")}>
+                      <Pressable style={[tl.btn, { backgroundColor: "#a32116" }]} onPress={() => onAction(b.id, "no-show")}>
                         <Text style={tl.btnTxt}>노쇼</Text>
                       </Pressable>
                     </View>
@@ -763,25 +763,25 @@ function TimelineView({
 }
 
 const tl = StyleSheet.create({
-  header: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: 16, paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: "#f3f4f6" },
+  header: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: 16, paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: "#f4f6f4" },
   backBtn: { width: 60 },
-  backTxt: { fontSize: 15, color: "#16a34a", fontWeight: "600" },
-  headerTitle: { fontSize: 16, fontWeight: "700", color: "#111" },
-  sectionTitle: { fontSize: 13, fontWeight: "600", color: "#6b7280", marginBottom: 8 },
-  bkCard: { borderLeftWidth: 3, backgroundColor: "#f9fafb", borderRadius: 8, padding: 12, marginBottom: 8 },
+  backTxt: { fontSize: 15, color: "#111715", fontFamily: "NotoSansKR_500Medium" },
+  headerTitle: { fontSize: 16, fontFamily: "NotoSansKR_700Bold", color: "#111715" },
+  sectionTitle: { fontSize: 13, fontFamily: "NotoSansKR_500Medium", color: "#55605a", marginBottom: 8 },
+  bkCard: { borderLeftWidth: 3, backgroundColor: "#eef2ec", borderRadius: 8, padding: 12, marginBottom: 8 },
   bkTop: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: 4 },
-  bkName: { fontSize: 15, fontWeight: "700", color: "#111" },
-  badge: { paddingHorizontal: 8, paddingVertical: 2, borderRadius: 20 },
-  badgeTxt: { fontSize: 11, fontWeight: "600" },
-  bkTime: { fontSize: 12, color: "#6b7280", marginBottom: 2 },
-  bkTopic: { fontSize: 13, color: "#374151" },
+  bkName: { fontSize: 15, fontFamily: "NotoSansKR_700Bold", color: "#111715" },
+  badge: { paddingHorizontal: 8, paddingVertical: 2, borderRadius: 10 },
+  badgeTxt: { fontSize: 11, fontFamily: "NotoSansKR_500Medium" },
+  bkTime: { fontSize: 12, fontFamily: "NotoSansKR_400Regular", color: "#55605a", marginBottom: 2 },
+  bkTopic: { fontSize: 13, fontFamily: "NotoSansKR_400Regular", color: "#55605a" },
   actions: { flexDirection: "row", gap: 8, marginTop: 8 },
   btn: { flex: 1, padding: 8, borderRadius: 8, alignItems: "center" },
-  btnTxt: { color: "#fff", fontSize: 13, fontWeight: "600" },
-  timeLabel: { fontSize: 11, color: "#9ca3af" },
-  hourLine: { position: "absolute", left: 0, right: 0, height: 1, backgroundColor: "#f3f4f6" },
+  btnTxt: { color: "#fff", fontSize: 13, fontFamily: "NotoSansKR_500Medium" },
+  timeLabel: { fontSize: 11, fontFamily: "NotoSansKR_400Regular", color: "#6b7872" },
+  hourLine: { position: "absolute", left: 0, right: 0, height: 1, backgroundColor: "#f4f6f4" },
   event: { position: "absolute", left: 4, right: 4, borderLeftWidth: 3, borderRadius: 6, padding: 6, overflow: "hidden" },
-  eventLabel: { fontSize: 12, fontWeight: "500" },
+  eventLabel: { fontSize: 12, fontFamily: "NotoSansKR_500Medium" },
 });
 
 // Main
@@ -1048,7 +1048,7 @@ export default function ScheduleScreen() {
   const dayBookings = bookings.filter(b => b.when === selectedDate);
 
   if (loading) {
-    return <View style={{ flex: 1, alignItems: "center", justifyContent: "center" }}><ActivityIndicator size="large" color="#16a34a" /></View>;
+    return <View style={{ flex: 1, alignItems: "center", justifyContent: "center" }}><ActivityIndicator size="large" color="#111715" /></View>;
   }
 
   if (viewMode === "timeline") {
@@ -1178,10 +1178,10 @@ export default function ScheduleScreen() {
 }
 
 const s = StyleSheet.create({
-  monthNav: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: 20, paddingVertical: 14 },
-  monthTitle: { fontSize: 18, fontWeight: "700", color: "#111" },
+  monthNav: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: 20, paddingVertical: 16 },
+  monthTitle: { fontSize: 18, fontFamily: "NotoSansKR_700Bold", color: "#111715" },
   navBtn: { padding: 8 },
-  navArrow: { fontSize: 26, color: "#374151", lineHeight: 30 },
+  navArrow: { fontSize: 24, fontFamily: "NotoSansKR_400Regular", color: "#55605a", lineHeight: 30 },
   panelOverlay: { position: "absolute", bottom: 0, left: 0, right: 0, height: PANEL_H },
 });
 
@@ -1198,7 +1198,7 @@ function BookingDetailModal({ visible, booking, slots, customerMap, onClose, onA
   const today = toLocalDateStr();
   const slot = booking.start_time && booking.end_time ? { start_time: booking.start_time, end_time: booking.end_time } : null;
   const customerName = customerMap[booking.guest_id] ?? booking.guest_id.slice(0, 8);
-  const sc = STATUS_COLOR[booking.status] ?? "#9ca3af";
+  const sc = STATUS_COLOR[booking.status] ?? "#6b7872";
 
   return (
     <Modal visible={visible} animationType="slide" presentationStyle="pageSheet">
@@ -1219,17 +1219,17 @@ function BookingDetailModal({ visible, booking, slots, customerMap, onClose, onA
             <BdRow label="종류" value={booking.type === "LESSON" ? "레슨" : booking.type} />
             <BdRow label="상태" value={STATUS_LABEL[booking.status] ?? booking.status} valueColor={sc} />
             {booking.description ? <BdRow label="메모" value={booking.description} /> : null}
-            {booking.cancel_reason ? <BdRow label="취소 사유" value={booking.cancel_reason} valueColor="#ef4444" /> : null}
+            {booking.cancel_reason ? <BdRow label="취소 사유" value={booking.cancel_reason} valueColor="#a32116" /> : null}
           </View>
 
           {booking.status === "REQUESTED" && (
             <View style={bd.actions}>
               {booking.when > today && (
-                <Pressable style={[bd.btn, { backgroundColor: "#3b82f6" }]} onPress={() => onAction(booking.id, "confirm")}>
+                <Pressable style={[bd.btn, { backgroundColor: "#55605a" }]} onPress={() => onAction(booking.id, "confirm")}>
                   <Text style={bd.btnTxt}>확정</Text>
                 </Pressable>
               )}
-              <Pressable style={[bd.btn, { backgroundColor: "#9ca3af" }]} onPress={() => onAction(booking.id, "decline")}>
+              <Pressable style={[bd.btn, { backgroundColor: "#6b7872" }]} onPress={() => onAction(booking.id, "decline")}>
                 <Text style={bd.btnTxt}>거절</Text>
               </Pressable>
             </View>
@@ -1238,10 +1238,10 @@ function BookingDetailModal({ visible, booking, slots, customerMap, onClose, onA
             <View>
               <Text style={bd.cancelReqTxt}>고객이 취소를 신청했습니다</Text>
               <View style={bd.actions}>
-                <Pressable style={[bd.btn, { backgroundColor: "#ef4444" }]} onPress={() => onAction(booking.id, "approve-cancel")}>
+                <Pressable style={[bd.btn, { backgroundColor: "#a32116" }]} onPress={() => onAction(booking.id, "approve-cancel")}>
                   <Text style={bd.btnTxt}>취소 승인</Text>
                 </Pressable>
-                <Pressable style={[bd.btn, { backgroundColor: "#3b82f6" }]} onPress={() => onAction(booking.id, "reject-cancel")}>
+                <Pressable style={[bd.btn, { backgroundColor: "#55605a" }]} onPress={() => onAction(booking.id, "reject-cancel")}>
                   <Text style={bd.btnTxt}>취소 거절</Text>
                 </Pressable>
               </View>
@@ -1249,10 +1249,10 @@ function BookingDetailModal({ visible, booking, slots, customerMap, onClose, onA
           )}
           {booking.status === "CONFIRMED" && booking.when <= today && (
             <View style={bd.actions}>
-              <Pressable style={[bd.btn, { backgroundColor: "#16a34a" }]} onPress={() => onAction(booking.id, "complete")}>
+              <Pressable style={[bd.btn, { backgroundColor: "#111715" }]} onPress={() => onAction(booking.id, "complete")}>
                 <Text style={bd.btnTxt}>완료 처리</Text>
               </Pressable>
-              <Pressable style={[bd.btn, { backgroundColor: "#ef4444" }]} onPress={() => onAction(booking.id, "no-show")}>
+              <Pressable style={[bd.btn, { backgroundColor: "#a32116" }]} onPress={() => onAction(booking.id, "no-show")}>
                 <Text style={bd.btnTxt}>노쇼</Text>
               </Pressable>
             </View>
@@ -1275,31 +1275,31 @@ function BdRow({ label, value, valueColor }: { label: string; value: string; val
 const bd = StyleSheet.create({
   container: { flex: 1, backgroundColor: "#fff", padding: 24 },
   header: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginBottom: 20 },
-  title: { fontSize: 20, fontWeight: "700", color: "#111" },
+  title: { fontSize: 20, fontFamily: "NotoSansKR_700Bold", color: "#111715" },
   closeBtn: { padding: 4 },
-  closeTxt: { fontSize: 18, color: "#9ca3af" },
-  card: { backgroundColor: "#f9fafb", borderRadius: 12, paddingHorizontal: 16, marginBottom: 16 },
-  row: { flexDirection: "row", paddingVertical: 13, borderBottomWidth: 1, borderBottomColor: "#f3f4f6" },
-  rowLabel: { width: 80, fontSize: 13, color: "#6b7280" },
-  rowValue: { flex: 1, fontSize: 14, fontWeight: "500", color: "#111" },
+  closeTxt: { fontSize: 18, fontFamily: "NotoSansKR_400Regular", color: "#6b7872" },
+  card: { backgroundColor: "#eef2ec", borderRadius: 12, paddingHorizontal: 16, marginBottom: 16 },
+  row: { flexDirection: "row", paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: "#f4f6f4" },
+  rowLabel: { width: 80, fontSize: 13, fontFamily: "NotoSansKR_400Regular", color: "#55605a" },
+  rowValue: { flex: 1, fontSize: 14, fontFamily: "NotoSansKR_500Medium", color: "#111715" },
   actions: { flexDirection: "row", gap: 10, marginBottom: 12 },
-  btn: { flex: 1, padding: 14, borderRadius: 12, alignItems: "center" },
-  btnTxt: { color: "#fff", fontWeight: "700", fontSize: 15 },
-  cancelReqTxt: { fontSize: 13, color: "#c2410c", fontWeight: "600", marginBottom: 8, textAlign: "center" },
+  btn: { flex: 1, padding: 16, borderRadius: 12, alignItems: "center" },
+  btnTxt: { color: "#fff", fontFamily: "NotoSansKR_700Bold", fontSize: 15 },
+  cancelReqTxt: { fontSize: 13, color: "#8a4200", fontFamily: "NotoSansKR_500Medium", marginBottom: 8, textAlign: "center" },
 });
 
 const cm = StyleSheet.create({
   backdrop: { flex: 1, backgroundColor: "rgba(0,0,0,0.45)", alignItems: "center", justifyContent: "center" },
   sheet: { backgroundColor: "#fff", borderRadius: 16, padding: 24, width: 320, gap: 12 },
-  title: { fontSize: 17, fontWeight: "700", color: "#111", textAlign: "center" },
-  body: { fontSize: 14, color: "#374151", textAlign: "center", lineHeight: 21 },
-  reasonLabel: { fontSize: 13, fontWeight: "600", color: "#374151" },
-  reasonInput: { borderWidth: 1, borderColor: "#e5e7eb", borderRadius: 10, padding: 12, fontSize: 14, color: "#111", minHeight: 80, textAlignVertical: "top" },
+  title: { fontSize: 16, fontFamily: "NotoSansKR_700Bold", color: "#111715", textAlign: "center" },
+  body: { fontSize: 14, fontFamily: "NotoSansKR_400Regular", color: "#55605a", textAlign: "center", lineHeight: 21 },
+  reasonLabel: { fontSize: 13, fontFamily: "NotoSansKR_500Medium", color: "#55605a" },
+  reasonInput: { borderWidth: 1, borderColor: "#dde2de", borderRadius: 10, padding: 12, fontSize: 14, fontFamily: "NotoSansKR_400Regular", color: "#111715", minHeight: 80, textAlignVertical: "top" },
   btnRow: { flexDirection: "row", gap: 10, marginTop: 4 },
   btn: { flex: 1, paddingVertical: 12, borderRadius: 10, alignItems: "center" },
-  cancelBtn: { backgroundColor: "#f3f4f6" },
-  cancelTxt: { color: "#374151", fontWeight: "600", fontSize: 14 },
-  okBtn: { backgroundColor: "#2563eb" },
-  declineOkBtn: { backgroundColor: "#ef4444" },
-  okTxt: { color: "#fff", fontWeight: "700", fontSize: 14 },
+  cancelBtn: { backgroundColor: "#f4f6f4" },
+  cancelTxt: { color: "#55605a", fontFamily: "NotoSansKR_500Medium", fontSize: 14 },
+  okBtn: { backgroundColor: "#55605a" },
+  declineOkBtn: { backgroundColor: "#a32116" },
+  okTxt: { color: "#fff", fontFamily: "NotoSansKR_700Bold", fontSize: 14 },
 });

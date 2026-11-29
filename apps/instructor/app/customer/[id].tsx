@@ -1,5 +1,6 @@
 // 고객 상세: 고객 정보, 발급한 수강권
 import { useEffect, useState } from "react";
+import { PassBar } from "@/components/PassBar";
 import { View, Text, ScrollView, StyleSheet } from "react-native";
 import { useLocalSearchParams } from "expo-router";
 import { apiFetch } from "@/lib/api";
@@ -72,38 +73,39 @@ function PassCard({ p }: { p: CustomerPassRead }) {
         {!active && <Text style={s.inactiveTag}>{PASS_STATUS_LABEL[p.status] ?? "비활성"}</Text>}
       </View>
       <Text style={s.memInfo}>잔여 {p.sessions_remaining} / {p.sessions_total}회</Text>
+      <PassBar total={p.sessions_total} used={p.sessions_used} size="sm" />
       {p.note && <Text style={s.memNotes}>{p.note}</Text>}
     </View>
   );
 }
 
 const s = StyleSheet.create({
-  container: { flex: 1, backgroundColor: "#f9fafb" },
+  container: { flex: 1, backgroundColor: "#eef2ec" },
   center: { flex: 1, alignItems: "center", justifyContent: "center" },
   card: { backgroundColor: "#fff", margin: 16, marginBottom: 8, borderRadius: 12, padding: 16, elevation: 1 },
-  name: { fontSize: 20, fontWeight: "700", marginBottom: 12 },
+  name: { fontSize: 20, fontFamily: "NotoSansKR_700Bold", marginBottom: 12 },
   row: { flexDirection: "row", marginBottom: 6 },
-  rowLabel: { width: 90, fontSize: 13, color: "#6b7280" },
-  rowValue: { flex: 1, fontSize: 13, color: "#111" },
+  rowLabel: { width: 90, fontSize: 13, fontFamily: "NotoSansKR_400Regular", color: "#55605a" },
+  rowValue: { flex: 1, fontSize: 13, fontFamily: "NotoSansKR_400Regular", color: "#111715" },
   rowBetween: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginBottom: 8 },
-  sectionLabel: { fontSize: 15, fontWeight: "600" },
-  toggle: { paddingHorizontal: 14, paddingVertical: 6, borderRadius: 20, backgroundColor: "#e5e7eb" },
-  toggleOn: { backgroundColor: "#16a34a" },
-  badge: { paddingHorizontal: 12, paddingVertical: 5, borderRadius: 20 },
-  badgeOn: { backgroundColor: "#dcfce7" },
-  badgeOff: { backgroundColor: "#f3f4f6" },
-  badgeText: { fontSize: 13, fontWeight: "600" },
-  badgeTextOn: { color: "#16a34a" },
-  badgeTextOff: { color: "#9ca3af" },
-  hint: { fontSize: 12, color: "#9ca3af", lineHeight: 18 },
-  section: { fontSize: 15, fontWeight: "600", paddingHorizontal: 16, paddingTop: 12, paddingBottom: 6 },
+  sectionLabel: { fontSize: 15, fontFamily: "NotoSansKR_500Medium" },
+  toggle: { paddingHorizontal: 16, paddingVertical: 6, borderRadius: 10, backgroundColor: "#dde2de" },
+  toggleOn: { backgroundColor: "#111715" },
+  badge: { paddingHorizontal: 12, paddingVertical: 4, borderRadius: 10 },
+  badgeOn: { backgroundColor: "#eef1ee" },
+  badgeOff: { backgroundColor: "#f4f6f4" },
+  badgeText: { fontSize: 13, fontFamily: "NotoSansKR_500Medium" },
+  badgeTextOn: { color: "#111715" },
+  badgeTextOff: { color: "#6b7872" },
+  hint: { fontSize: 12, fontFamily: "NotoSansKR_400Regular", color: "#6b7872", lineHeight: 18 },
+  section: { fontSize: 15, fontFamily: "NotoSansKR_500Medium", paddingHorizontal: 16, paddingTop: 12, paddingBottom: 6 },
   emptyBox: { margin: 16, padding: 20, backgroundColor: "#fff", borderRadius: 12, alignItems: "center" },
-  emptyText: { color: "#9ca3af" },
-  memCard: { backgroundColor: "#fff", marginHorizontal: 16, marginBottom: 8, borderRadius: 10, padding: 14, elevation: 1 },
+  emptyText: { color: "#6b7872" },
+  memCard: { backgroundColor: "#fff", marginHorizontal: 16, marginBottom: 8, borderRadius: 10, padding: 16, elevation: 1 },
   memCardInactive: { opacity: 0.55 },
   memHeader: { flexDirection: "row", alignItems: "center", gap: 8, marginBottom: 6 },
-  memType: { fontSize: 14, fontWeight: "700", color: "#16a34a" },
-  inactiveTag: { fontSize: 11, backgroundColor: "#fee2e2", color: "#b91c1c", paddingHorizontal: 6, paddingVertical: 2, borderRadius: 4 },
-  memInfo: { fontSize: 15, fontWeight: "600", color: "#111", marginBottom: 2 },
-  memNotes: { fontSize: 12, color: "#9ca3af", marginTop: 4 },
+  memType: { fontSize: 14, fontFamily: "NotoSansKR_700Bold", color: "#111715" },
+  inactiveTag: { fontSize: 11, fontFamily: "NotoSansKR_400Regular", backgroundColor: "#fde8e6", color: "#a32116", paddingHorizontal: 6, paddingVertical: 2, borderRadius: 4 },
+  memInfo: { fontSize: 15, fontFamily: "NotoSansKR_500Medium", color: "#111715", marginBottom: 2 },
+  memNotes: { fontSize: 12, fontFamily: "NotoSansKR_400Regular", color: "#6b7872", marginTop: 4 },
 });

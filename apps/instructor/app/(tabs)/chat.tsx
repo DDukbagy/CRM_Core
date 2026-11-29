@@ -1,5 +1,6 @@
 // 채팅 탭: 고객과의 채팅방 목록·대화
 import { useState, useCallback, useRef, useEffect } from "react";
+import { Ionicons } from "@expo/vector-icons";
 import {
   View, Text, StyleSheet, Pressable, FlatList, TextInput,
   ActivityIndicator, RefreshControl, KeyboardAvoidingView, Platform,
@@ -81,7 +82,7 @@ function RoomList({ onSelect }: { onSelect: (room: ChatRoom) => void }) {
       contentContainerStyle={rooms.length === 0 ? s.emptyContainer : undefined}
       ListEmptyComponent={
         <View style={s.emptyBox}>
-          <Text style={s.emptyIcon}>💬</Text>
+          <Ionicons name="chatbubble-outline" color="#6b7872" style={s.emptyIcon} />
           <Text style={s.emptyText}>채팅방이 없습니다</Text>
           <Text style={s.emptySubText}>매칭을 수락하면 고객과 채팅이 시작됩니다</Text>
         </View>
@@ -232,71 +233,71 @@ export default function ChatScreen() {
 }
 
 const s = StyleSheet.create({
-  container: { flex: 1, backgroundColor: "#f9fafb" },
+  container: { flex: 1, backgroundColor: "#eef2ec" },
   center: { flex: 1, alignItems: "center", justifyContent: "center" },
   emptyContainer: { flex: 1 },
   emptyBox: { flex: 1, alignItems: "center", justifyContent: "center", paddingTop: 80 },
-  emptyIcon: { fontSize: 48, marginBottom: 8 },
-  emptyText: { fontSize: 15, fontWeight: "600", color: "#374151", marginBottom: 6 },
-  emptySubText: { fontSize: 13, color: "#9ca3af", textAlign: "center", paddingHorizontal: 32 },
+  emptyIcon: { fontSize: 48, fontFamily: "NotoSansKR_400Regular", marginBottom: 8 },
+  emptyText: { fontSize: 15, fontFamily: "NotoSansKR_500Medium", color: "#55605a", marginBottom: 6 },
+  emptySubText: { fontSize: 13, fontFamily: "NotoSansKR_400Regular", color: "#6b7872", textAlign: "center", paddingHorizontal: 32 },
 
   roomItem: {
     flexDirection: "row", alignItems: "center",
-    backgroundColor: "#fff", paddingHorizontal: 16, paddingVertical: 14,
-    borderBottomWidth: 1, borderBottomColor: "#f3f4f6",
+    backgroundColor: "#fff", paddingHorizontal: 16, paddingVertical: 16,
+    borderBottomWidth: 1, borderBottomColor: "#f4f6f4",
   },
   roomAvatar: {
     width: 46, height: 46, borderRadius: 23,
-    backgroundColor: "#dcfce7", alignItems: "center", justifyContent: "center",
+    backgroundColor: "#eef1ee", alignItems: "center", justifyContent: "center",
     marginRight: 12,
   },
-  roomAvatarText: { fontSize: 18, fontWeight: "700", color: "#16a34a" },
+  roomAvatarText: { fontSize: 18, fontFamily: "NotoSansKR_700Bold", color: "#111715" },
   roomInfo: { flex: 1 },
   roomRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
-  roomName: { fontSize: 15, fontWeight: "700", color: "#111" },
-  roomTime: { fontSize: 12, color: "#9ca3af" },
-  roomLastMsg: { flex: 1, fontSize: 13, color: "#6b7280", marginTop: 3 },
+  roomName: { fontSize: 15, fontFamily: "NotoSansKR_700Bold", color: "#111715" },
+  roomTime: { fontSize: 12, fontFamily: "NotoSansKR_400Regular", color: "#6b7872" },
+  roomLastMsg: { flex: 1, fontSize: 13, fontFamily: "NotoSansKR_400Regular", color: "#55605a", marginTop: 4 },
   badge: {
-    backgroundColor: "#16a34a", borderRadius: 10,
+    backgroundColor: "#111715", borderRadius: 10,
     minWidth: 20, height: 20, alignItems: "center", justifyContent: "center",
-    paddingHorizontal: 5, marginLeft: 8,
+    paddingHorizontal: 4, marginLeft: 8,
   },
-  badgeText: { color: "#fff", fontSize: 11, fontWeight: "700" },
+  badgeText: { color: "#fff", fontSize: 11, fontFamily: "NotoSansKR_700Bold" },
 
   detailHeader: {
     flexDirection: "row", alignItems: "center",
     backgroundColor: "#fff", paddingHorizontal: 8, paddingVertical: 12,
-    borderBottomWidth: 1, borderBottomColor: "#e5e7eb",
+    borderBottomWidth: 1, borderBottomColor: "#dde2de",
   },
   backBtn: { padding: 8 },
-  backBtnText: { fontSize: 28, color: "#16a34a", lineHeight: 30 },
-  detailTitle: { fontSize: 16, fontWeight: "700", color: "#111", marginLeft: 4 },
+  backBtnText: { fontSize: 28, fontFamily: "NotoSansKR_400Regular", color: "#111715", lineHeight: 30 },
+  detailTitle: { fontSize: 16, fontFamily: "NotoSansKR_700Bold", color: "#111715", marginLeft: 4 },
 
   bubble: { maxWidth: "75%", borderRadius: 16, padding: 10 },
-  bubbleMine: { alignSelf: "flex-end", backgroundColor: "#16a34a", borderBottomRightRadius: 4 },
+  bubbleMine: { alignSelf: "flex-end", backgroundColor: "#111715", borderBottomRightRadius: 4 },
   bubbleOther: { alignSelf: "flex-start", backgroundColor: "#fff", borderBottomLeftRadius: 4, elevation: 1, shadowColor: "#000", shadowOpacity: 0.06, shadowRadius: 3, shadowOffset: { width: 0, height: 1 } },
-  bubbleText: { fontSize: 14, lineHeight: 20 },
+  bubbleText: { fontSize: 14, fontFamily: "NotoSansKR_400Regular", lineHeight: 20 },
   bubbleTextMine: { color: "#fff" },
-  bubbleTextOther: { color: "#111" },
-  bubbleTime: { fontSize: 10, marginTop: 4 },
+  bubbleTextOther: { color: "#111715" },
+  bubbleTime: { fontSize: 11, fontFamily: "NotoSansKR_400Regular", marginTop: 4 },
   bubbleTimeMine: { color: "rgba(255,255,255,0.7)", textAlign: "right" },
-  bubbleTimeOther: { color: "#9ca3af" },
+  bubbleTimeOther: { color: "#6b7872" },
 
   inputRow: {
     flexDirection: "row", alignItems: "flex-end",
     backgroundColor: "#fff", padding: 10,
-    borderTopWidth: 1, borderTopColor: "#e5e7eb",
+    borderTopWidth: 1, borderTopColor: "#dde2de",
   },
   input: {
     flex: 1, minHeight: 40, maxHeight: 100,
-    backgroundColor: "#f3f4f6", borderRadius: 20,
-    paddingHorizontal: 14, paddingVertical: 8,
-    fontSize: 14, color: "#111",
+    backgroundColor: "#f4f6f4", borderRadius: 10,
+    paddingHorizontal: 16, paddingVertical: 8,
+    fontSize: 14, fontFamily: "NotoSansKR_400Regular", color: "#111715",
   },
   sendBtn: {
-    marginLeft: 8, backgroundColor: "#16a34a",
-    borderRadius: 20, paddingHorizontal: 16, paddingVertical: 10,
+    marginLeft: 8, backgroundColor: "#111715",
+    borderRadius: 10, paddingHorizontal: 16, paddingVertical: 10,
   },
-  sendBtnDisabled: { backgroundColor: "#d1d5db" },
-  sendBtnText: { color: "#fff", fontWeight: "700", fontSize: 14 },
+  sendBtnDisabled: { backgroundColor: "#cdd3cf" },
+  sendBtnText: { color: "#fff", fontFamily: "NotoSansKR_700Bold", fontSize: 14 },
 });

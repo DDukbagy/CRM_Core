@@ -1,5 +1,6 @@
 // 레슨노트 탭: 강사가 남긴 레슨 노트(글·스캔 PDF)를 본다
 import { useState, useCallback, useRef } from "react";
+import { Ionicons } from "@expo/vector-icons";
 import {
   View, Text, StyleSheet, FlatList, Pressable, Modal,
   ActivityIndicator, RefreshControl, ScrollView,
@@ -44,7 +45,7 @@ function NoteDetail({ note, onClose }: { note: LessonNoteRead; onClose: () => vo
           ) : null}
           {note.file_url && (
             <Pressable style={dt.pdfBtn} onPress={() => WebBrowser.openBrowserAsync(note.file_url!)}>
-              <Text style={dt.pdfBtnText}>📄 {note.file_name ?? "레슨노트.pdf"} 보기</Text>
+              <Text style={dt.pdfBtnText}>{note.file_name ?? "레슨노트.pdf"} 보기</Text>
             </Pressable>
           )}
         </ScrollView>
@@ -58,17 +59,17 @@ const dt = StyleSheet.create({
   header: {
     flexDirection: "row", alignItems: "center", justifyContent: "space-between",
     paddingHorizontal: 20, paddingVertical: 16,
-    borderBottomWidth: 1, borderBottomColor: "#f3f4f6",
+    borderBottomWidth: 1, borderBottomColor: "#f4f6f4",
   },
-  title: { fontSize: 17, fontWeight: "700", color: "#111" },
+  title: { fontSize: 16, fontFamily: "NotoSansKR_700Bold", color: "#111715" },
   closeBtn: { paddingHorizontal: 8, paddingVertical: 4 },
-  closeText: { fontSize: 15, color: "#6b7280" },
+  closeText: { fontSize: 15, fontFamily: "NotoSansKR_400Regular", color: "#55605a" },
   body: { padding: 24, gap: 12 },
-  date: { fontSize: 13, color: "#9ca3af" },
-  content: { fontSize: 15, color: "#374151", lineHeight: 24 },
-  noContent: { fontSize: 14, color: "#9ca3af", fontStyle: "italic" },
-  pdfBtn: { marginTop: 8, padding: 14, borderRadius: 10, backgroundColor: "#eff6ff", borderWidth: 1, borderColor: "#bfdbfe" },
-  pdfBtnText: { fontSize: 14, color: "#2563eb", fontWeight: "600" },
+  date: { fontSize: 13, fontFamily: "NotoSansKR_400Regular", color: "#6b7872" },
+  content: { fontSize: 15, fontFamily: "NotoSansKR_400Regular", color: "#55605a", lineHeight: 24 },
+  noContent: { fontSize: 14, fontFamily: "NotoSansKR_400Regular", color: "#6b7872", fontStyle: "italic" },
+  pdfBtn: { marginTop: 8, padding: 16, borderRadius: 10, backgroundColor: "#eef1ee", borderWidth: 1, borderColor: "#cdd3cf" },
+  pdfBtnText: { fontSize: 14, color: "#55605a", fontFamily: "NotoSansKR_500Medium" },
 });
 
 // 노트 리스트 아이템
@@ -119,7 +120,7 @@ export default function LessonNotesScreen() {
     load();
   }, []));
 
-  if (loading) return <View style={s.center}><ActivityIndicator size="large" color="#16a34a" /></View>;
+  if (loading) return <View style={s.center}><ActivityIndicator size="large" color="#111715" /></View>;
 
   return (
     <View style={s.container}>
@@ -134,7 +135,7 @@ export default function LessonNotesScreen() {
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => { setRefreshing(true); load(); }} />}
         ListEmptyComponent={
           <View style={s.emptyBox}>
-            <Text style={s.emptyIcon}>📒</Text>
+            <Ionicons name="book-outline" color="#6b7872" style={s.emptyIcon} />
             <Text style={s.emptyText}>아직 레슨노트가 없습니다</Text>
             <Text style={s.emptySubText}>강사가 레슨노트를 남기면 여기에 표시됩니다</Text>
           </View>
@@ -153,21 +154,21 @@ const s = StyleSheet.create({
   center: { flex: 1, alignItems: "center", justifyContent: "center" },
   emptyContainer: { flex: 1 },
   emptyBox: { flex: 1, alignItems: "center", justifyContent: "center", paddingTop: 100, gap: 8 },
-  emptyIcon: { fontSize: 44 },
-  emptyText: { fontSize: 15, fontWeight: "600", color: "#374151" },
-  emptySubText: { fontSize: 13, color: "#9ca3af", textAlign: "center", paddingHorizontal: 32 },
-  separator: { height: 1, backgroundColor: "#f3f4f6", marginLeft: 16 },
+  emptyIcon: { fontSize: 44, fontFamily: "NotoSansKR_400Regular" },
+  emptyText: { fontSize: 15, fontFamily: "NotoSansKR_500Medium", color: "#55605a" },
+  emptySubText: { fontSize: 13, fontFamily: "NotoSansKR_400Regular", color: "#6b7872", textAlign: "center", paddingHorizontal: 32 },
+  separator: { height: 1, backgroundColor: "#f4f6f4", marginLeft: 16 },
   row: {
     flexDirection: "row", alignItems: "center",
-    paddingHorizontal: 16, paddingVertical: 14, gap: 12,
+    paddingHorizontal: 16, paddingVertical: 16, gap: 12,
     backgroundColor: "#fff",
   },
-  thumb: { width: 52, height: 52, borderRadius: 8, backgroundColor: "#f3f4f6" },
-  pdfThumb: { alignItems: "center", justifyContent: "center", backgroundColor: "#eff6ff" },
-  pdfThumbText: { fontSize: 12, fontWeight: "700", color: "#2563eb" },
+  thumb: { width: 52, height: 52, borderRadius: 8, backgroundColor: "#f4f6f4" },
+  pdfThumb: { alignItems: "center", justifyContent: "center", backgroundColor: "#eef1ee" },
+  pdfThumbText: { fontSize: 12, fontFamily: "NotoSansKR_700Bold", color: "#55605a" },
   rowBody: { flex: 1, gap: 4 },
-  preview: { fontSize: 14, color: "#374151", lineHeight: 20 },
-  noPreview: { fontSize: 14, color: "#9ca3af", fontStyle: "italic" },
-  rowDate: { fontSize: 12, color: "#9ca3af" },
-  chevron: { fontSize: 20, color: "#d1d5db", fontWeight: "300" },
+  preview: { fontSize: 14, fontFamily: "NotoSansKR_400Regular", color: "#55605a", lineHeight: 20 },
+  noPreview: { fontSize: 14, fontFamily: "NotoSansKR_400Regular", color: "#6b7872", fontStyle: "italic" },
+  rowDate: { fontSize: 12, fontFamily: "NotoSansKR_400Regular", color: "#6b7872" },
+  chevron: { fontSize: 20, color: "#cdd3cf", fontFamily: "NotoSansKR_400Regular" },
 });

@@ -199,12 +199,12 @@ export default function ProfileScreen() {
             <Text style={s.cancelText}>취소</Text>
           </Pressable>
         )}
-        {offDaysSaving && <ActivityIndicator size="small" color="#6b7280" style={{ marginTop: 8 }} />}
+        {offDaysSaving && <ActivityIndicator size="small" color="#55605a" style={{ marginTop: 8 }} />}
       </View>
 
       {/* 수강권 관리 */}
       <Pressable style={s.menuBtn} onPress={() => router.push("/passes" as any)}>
-        <Text style={s.menuBtnTxt}>🎫  수강권 관리</Text>
+        <Text style={s.menuBtnTxt}>수강권 관리</Text>
         <Text style={s.menuBtnArrow}>→</Text>
       </Pressable>
 
@@ -226,6 +226,17 @@ export default function ProfileScreen() {
       }}>
         <Text style={s.logoutText}>로그아웃</Text>
       </Pressable>
+
+      {/* 약관·개인정보처리방침 */}
+      <View style={s.legalRow}>
+        <Pressable onPress={() => router.push("/legal/terms" as any)} hitSlop={8}>
+          <Text style={s.legalText}>이용약관</Text>
+        </Pressable>
+        <Text style={s.legalDot}>·</Text>
+        <Pressable onPress={() => router.push("/legal/privacy" as any)} hitSlop={8}>
+          <Text style={s.legalText}>개인정보처리방침</Text>
+        </Pressable>
+      </View>
 
       {/* 회원 탈퇴 */}
       <Pressable style={s.withdrawBtn} onPress={handleWithdraw}>
@@ -258,43 +269,46 @@ function Field({ label, value, onChange, placeholder, keyboardType, multiline }:
 }
 
 const s = StyleSheet.create({
-  container: { flex: 1, backgroundColor: "#f9fafb" },
+  container: { flex: 1, backgroundColor: "#eef2ec" },
   center: { flex: 1, alignItems: "center", justifyContent: "center" },
-  header: { backgroundColor: "#fff", alignItems: "center", padding: 24, borderBottomWidth: 1, borderColor: "#e5e7eb" },
-  avatar: { width: 64, height: 64, borderRadius: 32, backgroundColor: "#d1fae5", alignItems: "center", justifyContent: "center", marginBottom: 10 },
-  avatarText: { fontSize: 28, fontWeight: "700", color: "#16a34a" },
-  name: { fontSize: 20, fontWeight: "700", marginBottom: 6 },
-  tierBadge: { paddingHorizontal: 10, paddingVertical: 4, borderRadius: 12, backgroundColor: "#f3f4f6" },
-  namedBadge: { backgroundColor: "#fef3c7" },
-  tierText: { fontSize: 12, color: "#6b7280", fontWeight: "600" },
-  namedText: { color: "#92400e" },
+  header: { backgroundColor: "#fff", alignItems: "center", padding: 24, borderBottomWidth: 1, borderColor: "#dde2de" },
+  avatar: { width: 64, height: 64, borderRadius: 32, backgroundColor: "#eef1ee", alignItems: "center", justifyContent: "center", marginBottom: 10 },
+  avatarText: { fontSize: 28, fontFamily: "NotoSansKR_700Bold", color: "#111715" },
+  name: { fontSize: 20, fontFamily: "NotoSansKR_700Bold", marginBottom: 6 },
+  tierBadge: { paddingHorizontal: 10, paddingVertical: 4, borderRadius: 12, backgroundColor: "#f4f6f4" },
+  namedBadge: { backgroundColor: "#ffefd9" },
+  tierText: { fontSize: 12, color: "#55605a", fontFamily: "NotoSansKR_500Medium" },
+  namedText: { color: "#8a4200" },
   card: { backgroundColor: "#fff", margin: 16, marginBottom: 8, borderRadius: 12, padding: 16, elevation: 1 },
   cardHeaderRow: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginBottom: 12 },
-  cardTitle: { fontSize: 15, fontWeight: "700", marginBottom: 10 },
-  editBtn: { backgroundColor: "#f0fdf4", paddingHorizontal: 14, paddingVertical: 6, borderRadius: 8 },
-  editBtnText: { color: "#16a34a", fontWeight: "600", fontSize: 13 },
+  cardTitle: { fontSize: 15, fontFamily: "NotoSansKR_700Bold", marginBottom: 10 },
+  editBtn: { backgroundColor: "#eef1ee", paddingHorizontal: 16, paddingVertical: 6, borderRadius: 8 },
+  editBtnText: { color: "#111715", fontFamily: "NotoSansKR_500Medium", fontSize: 13 },
   row: { flexDirection: "row", marginBottom: 8 },
-  rowLabel: { width: 80, fontSize: 13, color: "#6b7280" },
-  rowValue: { flex: 1, fontSize: 13, color: "#111" },
-  bio: { fontSize: 13, color: "#374151", lineHeight: 20, marginTop: 8 },
+  rowLabel: { width: 80, fontSize: 13, fontFamily: "NotoSansKR_400Regular", color: "#55605a" },
+  rowValue: { flex: 1, fontSize: 13, fontFamily: "NotoSansKR_400Regular", color: "#111715" },
+  bio: { fontSize: 13, fontFamily: "NotoSansKR_400Regular", color: "#55605a", lineHeight: 20, marginTop: 8 },
   field: { marginBottom: 12 },
-  fieldLabel: { fontSize: 12, color: "#6b7280", marginBottom: 4 },
-  fieldInput: { borderWidth: 1, borderColor: "#e5e7eb", borderRadius: 8, padding: 10, fontSize: 15 },
+  fieldLabel: { fontSize: 12, fontFamily: "NotoSansKR_400Regular", color: "#55605a", marginBottom: 4 },
+  fieldInput: { borderWidth: 1, borderColor: "#dde2de", borderRadius: 8, padding: 10, fontSize: 15, fontFamily: "NotoSansKR_400Regular" },
   cancelBtn: { marginTop: 8, padding: 10, alignItems: "center" },
-  cancelText: { color: "#9ca3af", fontSize: 14 },
-  menuBtn: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", margin: 16, marginBottom: 8, padding: 14, backgroundColor: "#fff", borderRadius: 10, borderWidth: 1, borderColor: "#e5e7eb" },
-  menuBtnTxt: { fontSize: 15, fontWeight: "600", color: "#111" },
-  menuBtnArrow: { fontSize: 15, color: "#9ca3af" },
-  logoutBtn: { margin: 16, marginTop: 8, padding: 14, backgroundColor: "#fff", borderRadius: 10, alignItems: "center", borderWidth: 1, borderColor: "#fecaca" },
-  logoutText: { color: "#dc2626", fontWeight: "600", fontSize: 15 },
+  cancelText: { color: "#6b7872", fontSize: 14, fontFamily: "NotoSansKR_400Regular" },
+  menuBtn: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", margin: 16, marginBottom: 8, padding: 16, backgroundColor: "#fff", borderRadius: 10, borderWidth: 1, borderColor: "#dde2de" },
+  menuBtnTxt: { fontSize: 15, fontFamily: "NotoSansKR_500Medium", color: "#111715" },
+  menuBtnArrow: { fontSize: 15, fontFamily: "NotoSansKR_400Regular", color: "#6b7872" },
+  logoutBtn: { margin: 16, marginTop: 8, padding: 16, backgroundColor: "#fff", borderRadius: 10, alignItems: "center", borderWidth: 1, borderColor: "#f3c9c5" },
+  logoutText: { color: "#a32116", fontFamily: "NotoSansKR_500Medium", fontSize: 15 },
+  legalRow: { flexDirection: "row", justifyContent: "center", alignItems: "center", gap: 8, marginTop: 12 },
+  legalText: { color: "#55605a", fontSize: 13, fontFamily: "NotoSansKR_400Regular" },
+  legalDot: { color: "#cdd3cf", fontSize: 13, fontFamily: "NotoSansKR_400Regular" },
   withdrawBtn: { marginHorizontal: 16, marginTop: 4, marginBottom: 24, padding: 10, alignItems: "center" },
-  withdrawText: { color: "#9ca3af", fontSize: 13, textDecorationLine: "underline" },
-  offDayDesc: { fontSize: 12, color: "#9ca3af", marginBottom: 12, marginTop: -4 },
+  withdrawText: { color: "#6b7872", fontSize: 13, fontFamily: "NotoSansKR_400Regular", textDecorationLine: "underline" },
+  offDayDesc: { fontSize: 12, fontFamily: "NotoSansKR_400Regular", color: "#6b7872", marginBottom: 12, marginTop: -4 },
   weekdayRow: { flexDirection: "row", gap: 8, flexWrap: "wrap" },
-  weekdayBtn: { width: 40, height: 52, borderRadius: 10, backgroundColor: "#f0fdf4", borderWidth: 1, borderColor: "#bbf7d0", alignItems: "center", justifyContent: "center" },
-  weekdayBtnOff: { backgroundColor: "#fee2e2", borderColor: "#fca5a5" },
+  weekdayBtn: { width: 40, height: 52, borderRadius: 10, backgroundColor: "#eef1ee", borderWidth: 1, borderColor: "#cdd3cf", alignItems: "center", justifyContent: "center" },
+  weekdayBtnOff: { backgroundColor: "#fde8e6", borderColor: "#f3c9c5" },
   weekdayBtnLocked: { opacity: 0.55 },  // 수정 전: 눌리지 않는 상태
-  weekdayTxt: { fontSize: 14, fontWeight: "700", color: "#16a34a" },
-  weekdayTxtOff: { color: "#dc2626" },
-  weekdayOffLabel: { fontSize: 9, color: "#dc2626", fontWeight: "600", marginTop: 2 },
+  weekdayTxt: { fontSize: 14, fontFamily: "NotoSansKR_700Bold", color: "#111715" },
+  weekdayTxtOff: { color: "#a32116" },
+  weekdayOffLabel: { fontSize: 11, color: "#a32116", fontFamily: "NotoSansKR_500Medium", marginTop: 2 },
 });

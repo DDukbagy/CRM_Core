@@ -2,6 +2,7 @@
 // 고객은 고객 앱 레슨노트 탭에서 본다
 // 완료할 예약에 연결해 쓰면 저장과 함께 그 레슨이 완료·차감된다. 완료가 안 되면 노트도 저장되지 않으므로 쓰던 글은 기기에 임시저장한다
 import { useCallback, useEffect, useState } from "react";
+import { Ionicons } from "@expo/vector-icons";
 import {
   View, Text, FlatList, Pressable, Modal, TextInput, ScrollView, ActivityIndicator, RefreshControl, StyleSheet, Platform, Linking,
 } from "react-native";
@@ -137,7 +138,7 @@ export default function LessonNotesScreen() {
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => { setRefreshing(true); load(); }} />}
         ListEmptyComponent={
           <View style={s.empty}>
-            <Text style={s.emptyIcon}>📒</Text>
+            <Ionicons name="book-outline" color="#6b7872" style={s.emptyIcon} />
             <Text style={s.emptyTxt}>작성한 레슨노트가 없습니다</Text>
             <Text style={s.emptySub}>＋ 를 눌러 담당 고객에게 노트를 남겨 보세요</Text>
           </View>
@@ -151,7 +152,7 @@ export default function LessonNotesScreen() {
             {item.title ? <Text style={s.title}>{item.title}</Text> : null}
             {item.content ? <Text style={s.content} numberOfLines={3}>{item.content}</Text> : null}
             <View style={s.badges}>
-              {item.file_name ? <Text style={s.pdfBadge}>📄 {item.file_name}</Text> : null}
+              {item.file_name ? <Text style={s.pdfBadge}>{item.file_name}</Text> : null}
               {!item.is_shared ? <Text style={s.privateBadge}>고객 비공개</Text> : null}
             </View>
           </Pressable>
@@ -454,26 +455,26 @@ function NoteForm({
 
           <Text style={f.label}>수기 노트 (PDF)</Text>
           <View style={f.attachRow}>
-            <Pressable style={f.attachBtn} onPress={() => scanPhotos(true)}><Text style={f.attachTxt}>📷 촬영해서 스캔</Text></Pressable>
-            <Pressable style={f.attachBtn} onPress={() => scanPhotos(false)}><Text style={f.attachTxt}>🖼 사진으로 스캔</Text></Pressable>
-            <Pressable style={f.attachBtn} onPress={pickPdf}><Text style={f.attachTxt}>📄 PDF 파일 선택</Text></Pressable>
+            <Pressable style={f.attachBtn} onPress={() => scanPhotos(true)}><Text style={f.attachTxt}>촬영해서 스캔</Text></Pressable>
+            <Pressable style={f.attachBtn} onPress={() => scanPhotos(false)}><Text style={f.attachTxt}>사진으로 스캔</Text></Pressable>
+            <Pressable style={f.attachBtn} onPress={pickPdf}><Text style={f.attachTxt}>PDF 파일 선택</Text></Pressable>
           </View>
           {attachment && (
             <View style={f.fileRow}>
-              <Text style={f.fileName} numberOfLines={1}>📄 {attachment.name} (새 파일)</Text>
+              <Text style={f.fileName} numberOfLines={1}>{attachment.name} (새 파일)</Text>
               <Pressable onPress={() => setAttachment(null)}><Text style={f.fileRemove}>빼기</Text></Pressable>
             </View>
           )}
           {draftFile && !attachment && (
             <View style={f.fileRow}>
-              <Text style={f.fileName} numberOfLines={1}>📄 {draftFile.file_name ?? "첨부 PDF"} (임시저장)</Text>
+              <Text style={f.fileName} numberOfLines={1}>{draftFile.file_name ?? "첨부 PDF"} (임시저장)</Text>
               <Pressable onPress={() => setDraftFile(null)}><Text style={f.fileRemove}>빼기</Text></Pressable>
             </View>
           )}
           {existingFile && (
             <View style={f.fileRow}>
               <Pressable style={{ flex: 1 }} onPress={() => existingFile.file_url && Linking.openURL(existingFile.file_url)}>
-                <Text style={f.fileName} numberOfLines={1}>📄 {existingFile.file_name} (보기)</Text>
+                <Text style={f.fileName} numberOfLines={1}>{existingFile.file_name} (보기)</Text>
               </Pressable>
               <Pressable onPress={() => setRemoveFile(true)}><Text style={f.fileRemove}>삭제</Text></Pressable>
             </View>
@@ -496,66 +497,66 @@ function NoteForm({
 }
 
 const s = StyleSheet.create({
-  container: { flex: 1, backgroundColor: "#f9fafb" },
+  container: { flex: 1, backgroundColor: "#eef2ec" },
   center: { flex: 1, alignItems: "center", justifyContent: "center" },
-  chips: { flexGrow: 0, paddingVertical: 10, backgroundColor: "#fff", borderBottomWidth: 1, borderBottomColor: "#f3f4f6" },
-  chip: { paddingHorizontal: 14, paddingVertical: 7, borderRadius: 16, backgroundColor: "#f3f4f6" },
-  chipOn: { backgroundColor: "#16a34a" },
-  chipTxt: { fontSize: 13, color: "#374151", fontWeight: "600" },
+  chips: { flexGrow: 0, paddingVertical: 10, backgroundColor: "#fff", borderBottomWidth: 1, borderBottomColor: "#f4f6f4" },
+  chip: { paddingHorizontal: 16, paddingVertical: 8, borderRadius: 16, backgroundColor: "#f4f6f4" },
+  chipOn: { backgroundColor: "#111715" },
+  chipTxt: { fontSize: 13, color: "#55605a", fontFamily: "NotoSansKR_500Medium" },
   chipTxtOn: { color: "#fff" },
-  card: { backgroundColor: "#fff", borderRadius: 12, padding: 14, borderWidth: 1, borderColor: "#f3f4f6" },
+  card: { backgroundColor: "#fff", borderRadius: 12, padding: 16, borderWidth: 1, borderColor: "#f4f6f4" },
   cardTop: { flexDirection: "row", justifyContent: "space-between", marginBottom: 6 },
-  customer: { fontSize: 14, fontWeight: "700", color: "#16a34a" },
-  date: { fontSize: 12, color: "#9ca3af" },
-  title: { fontSize: 15, fontWeight: "700", color: "#111", marginBottom: 4 },
-  content: { fontSize: 14, color: "#374151", lineHeight: 20 },
+  customer: { fontSize: 14, fontFamily: "NotoSansKR_700Bold", color: "#111715" },
+  date: { fontSize: 12, fontFamily: "NotoSansKR_400Regular", color: "#6b7872" },
+  title: { fontSize: 15, fontFamily: "NotoSansKR_700Bold", color: "#111715", marginBottom: 4 },
+  content: { fontSize: 14, fontFamily: "NotoSansKR_400Regular", color: "#55605a", lineHeight: 20 },
   badges: { flexDirection: "row", gap: 8, marginTop: 8, flexWrap: "wrap" },
-  pdfBadge: { fontSize: 12, color: "#2563eb", backgroundColor: "#eff6ff", paddingHorizontal: 8, paddingVertical: 3, borderRadius: 6 },
-  privateBadge: { fontSize: 12, color: "#6b7280", backgroundColor: "#f3f4f6", paddingHorizontal: 8, paddingVertical: 3, borderRadius: 6 },
+  pdfBadge: { fontSize: 12, fontFamily: "NotoSansKR_400Regular", color: "#55605a", backgroundColor: "#eef1ee", paddingHorizontal: 8, paddingVertical: 4, borderRadius: 6 },
+  privateBadge: { fontSize: 12, fontFamily: "NotoSansKR_400Regular", color: "#55605a", backgroundColor: "#f4f6f4", paddingHorizontal: 8, paddingVertical: 4, borderRadius: 6 },
   empty: { alignItems: "center", paddingTop: 80, gap: 6 },
-  emptyIcon: { fontSize: 40 },
-  emptyTxt: { fontSize: 15, fontWeight: "600", color: "#374151" },
-  emptySub: { fontSize: 13, color: "#9ca3af" },
-  fab: { position: "absolute", right: 20, bottom: 24, width: 56, height: 56, borderRadius: 28, backgroundColor: "#16a34a", alignItems: "center", justifyContent: "center", elevation: 4 },
-  fabTxt: { color: "#fff", fontSize: 28, lineHeight: 30 },
+  emptyIcon: { fontSize: 40, fontFamily: "NotoSansKR_400Regular" },
+  emptyTxt: { fontSize: 15, fontFamily: "NotoSansKR_500Medium", color: "#55605a" },
+  emptySub: { fontSize: 13, fontFamily: "NotoSansKR_400Regular", color: "#6b7872" },
+  fab: { position: "absolute", right: 20, bottom: 24, width: 56, height: 56, borderRadius: 28, backgroundColor: "#111715", alignItems: "center", justifyContent: "center", elevation: 4 },
+  fabTxt: { color: "#fff", fontSize: 28, fontFamily: "NotoSansKR_400Regular", lineHeight: 30 },
 });
 
 const f = StyleSheet.create({
-  container: { flex: 1, backgroundColor: "#f9fafb" },
-  header: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", padding: 16, backgroundColor: "#fff", borderBottomWidth: 1, borderBottomColor: "#f3f4f6" },
-  headerTitle: { fontSize: 16, fontWeight: "700" },
-  cancel: { fontSize: 15, color: "#6b7280" },
-  save: { fontSize: 15, color: "#16a34a", fontWeight: "700" },
-  label: { fontSize: 13, fontWeight: "600", color: "#374151", marginTop: 16, marginBottom: 6 },
-  hint: { fontSize: 13, color: "#9ca3af" },
-  input: { backgroundColor: "#fff", borderWidth: 1, borderColor: "#e5e7eb", borderRadius: 10, padding: 12, fontSize: 14 },
+  container: { flex: 1, backgroundColor: "#eef2ec" },
+  header: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", padding: 16, backgroundColor: "#fff", borderBottomWidth: 1, borderBottomColor: "#f4f6f4" },
+  headerTitle: { fontSize: 16, fontFamily: "NotoSansKR_700Bold" },
+  cancel: { fontSize: 15, fontFamily: "NotoSansKR_400Regular", color: "#55605a" },
+  save: { fontSize: 15, color: "#111715", fontFamily: "NotoSansKR_700Bold" },
+  label: { fontSize: 13, fontFamily: "NotoSansKR_500Medium", color: "#55605a", marginTop: 16, marginBottom: 6 },
+  hint: { fontSize: 13, fontFamily: "NotoSansKR_400Regular", color: "#6b7872" },
+  input: { backgroundColor: "#fff", borderWidth: 1, borderColor: "#dde2de", borderRadius: 10, padding: 12, fontSize: 14, fontFamily: "NotoSansKR_400Regular" },
   customerWrap: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
-  customerChip: { paddingHorizontal: 14, paddingVertical: 8, borderRadius: 16, borderWidth: 1, borderColor: "#e5e7eb", backgroundColor: "#fff" },
-  customerChipOn: { backgroundColor: "#16a34a", borderColor: "#16a34a" },
-  customerTxt: { fontSize: 14, color: "#374151" },
-  customerTxtOn: { color: "#fff", fontWeight: "700" },
-  fixedCustomer: { fontSize: 15, fontWeight: "700", color: "#111" },
+  customerChip: { paddingHorizontal: 16, paddingVertical: 8, borderRadius: 16, borderWidth: 1, borderColor: "#dde2de", backgroundColor: "#fff" },
+  customerChipOn: { backgroundColor: "#111715", borderColor: "#111715" },
+  customerTxt: { fontSize: 14, fontFamily: "NotoSansKR_400Regular", color: "#55605a" },
+  customerTxtOn: { color: "#fff", fontFamily: "NotoSansKR_700Bold" },
+  fixedCustomer: { fontSize: 15, fontFamily: "NotoSansKR_700Bold", color: "#111715" },
   attachRow: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
-  attachBtn: { paddingHorizontal: 12, paddingVertical: 9, borderRadius: 10, backgroundColor: "#fff", borderWidth: 1, borderColor: "#e5e7eb" },
-  attachTxt: { fontSize: 13, color: "#111", fontWeight: "600" },
-  fileRow: { flexDirection: "row", alignItems: "center", gap: 12, marginTop: 10, backgroundColor: "#eff6ff", borderRadius: 10, padding: 12 },
-  fileName: { flex: 1, fontSize: 13, color: "#2563eb" },
-  fileRemove: { fontSize: 13, color: "#dc2626", fontWeight: "600" },
+  attachBtn: { paddingHorizontal: 12, paddingVertical: 8, borderRadius: 10, backgroundColor: "#fff", borderWidth: 1, borderColor: "#dde2de" },
+  attachTxt: { fontSize: 13, color: "#111715", fontFamily: "NotoSansKR_500Medium" },
+  fileRow: { flexDirection: "row", alignItems: "center", gap: 12, marginTop: 10, backgroundColor: "#eef1ee", borderRadius: 10, padding: 12 },
+  fileName: { flex: 1, fontSize: 13, fontFamily: "NotoSansKR_400Regular", color: "#55605a" },
+  fileRemove: { fontSize: 13, color: "#a32116", fontFamily: "NotoSansKR_500Medium" },
   shareRow: { flexDirection: "row", alignItems: "center", gap: 10, marginTop: 20 },
-  check: { width: 22, height: 22, borderRadius: 6, borderWidth: 1.5, borderColor: "#d1d5db", alignItems: "center", justifyContent: "center" },
-  checkOn: { backgroundColor: "#16a34a", borderColor: "#16a34a" },
-  checkMark: { color: "#fff", fontSize: 14, fontWeight: "700" },
-  shareTxt: { fontSize: 14, color: "#374151" },
+  check: { width: 22, height: 22, borderRadius: 6, borderWidth: 1.5, borderColor: "#cdd3cf", alignItems: "center", justifyContent: "center" },
+  checkOn: { backgroundColor: "#111715", borderColor: "#111715" },
+  checkMark: { color: "#fff", fontSize: 14, fontFamily: "NotoSansKR_700Bold" },
+  shareTxt: { fontSize: 14, fontFamily: "NotoSansKR_400Regular", color: "#55605a" },
   busy: { flexDirection: "row", alignItems: "center", gap: 8, marginTop: 16 },
-  deleteBtn: { marginTop: 32, padding: 14, borderRadius: 10, borderWidth: 1, borderColor: "#fecaca", alignItems: "center" },
-  deleteTxt: { color: "#dc2626", fontWeight: "600" },
-  linkNotice: { fontSize: 12, color: "#15803d", backgroundColor: "#f0fdf4", borderRadius: 8, padding: 10, marginTop: 8, lineHeight: 18 },
-  draftBox: { backgroundColor: "#fffbeb", borderWidth: 1, borderColor: "#fde68a", borderRadius: 10, padding: 12, gap: 8 },
-  draftTitle: { fontSize: 13, fontWeight: "700", color: "#92400e" },
-  draftRow: { flexDirection: "row", alignItems: "center", gap: 12, backgroundColor: "#fff", borderRadius: 8, padding: 10, borderWidth: 1, borderColor: "#f3f4f6" },
-  draftRowOn: { borderColor: "#f59e0b" },
-  draftHead: { fontSize: 13, fontWeight: "700", color: "#111" },
-  draftBody: { fontSize: 13, color: "#374151", marginTop: 2 },
-  draftDate: { fontSize: 11, color: "#9ca3af", marginTop: 2 },
-  draftNotice: { fontSize: 12, color: "#92400e", marginTop: 10, lineHeight: 18 },
+  deleteBtn: { marginTop: 32, padding: 16, borderRadius: 10, borderWidth: 1, borderColor: "#f3c9c5", alignItems: "center" },
+  deleteTxt: { color: "#a32116", fontFamily: "NotoSansKR_500Medium" },
+  linkNotice: { fontSize: 12, fontFamily: "NotoSansKR_400Regular", color: "#111715", backgroundColor: "#eef1ee", borderRadius: 8, padding: 10, marginTop: 8, lineHeight: 18 },
+  draftBox: { backgroundColor: "#ffefd9", borderWidth: 1, borderColor: "#f3d9b0", borderRadius: 10, padding: 12, gap: 8 },
+  draftTitle: { fontSize: 13, fontFamily: "NotoSansKR_700Bold", color: "#8a4200" },
+  draftRow: { flexDirection: "row", alignItems: "center", gap: 12, backgroundColor: "#fff", borderRadius: 8, padding: 10, borderWidth: 1, borderColor: "#f4f6f4" },
+  draftRowOn: { borderColor: "#8a4200" },
+  draftHead: { fontSize: 13, fontFamily: "NotoSansKR_700Bold", color: "#111715" },
+  draftBody: { fontSize: 13, fontFamily: "NotoSansKR_400Regular", color: "#55605a", marginTop: 2 },
+  draftDate: { fontSize: 11, fontFamily: "NotoSansKR_400Regular", color: "#6b7872", marginTop: 2 },
+  draftNotice: { fontSize: 12, fontFamily: "NotoSansKR_400Regular", color: "#8a4200", marginTop: 10, lineHeight: 18 },
 });

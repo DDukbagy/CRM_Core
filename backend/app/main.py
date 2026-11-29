@@ -22,6 +22,8 @@ from app.domains.booking.router import router as booking_router
 from app.domains.calendar.router import router as calendar_router
 from app.domains.lesson_notes.router import router as lesson_note_router
 from app.domains.chat.router import router as chat_router
+from app.domains.legal.router import router as legal_router
+from app.domains.onboarding.router import router as onboarding_router
 from app.domains.instructor.router import router as instructor_router
 from app.domains.matching.router import router as matching_router
 from app.domains.notifications.router import router as notifications_router
@@ -84,6 +86,8 @@ app.include_router(posts_router)
 app.include_router(promotions_router)
 app.include_router(notifications_router)
 app.include_router(chat_router)
+app.include_router(legal_router)
+app.include_router(onboarding_router)
 
 logger.info("CORS origins: %s", settings.cors_origins)
 logger.info("CORS regex: %s", settings.CORS_ORIGIN_REGEX)

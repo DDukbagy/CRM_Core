@@ -38,6 +38,7 @@ try:
         import app.domains.passes.models  # noqa: F401
         import app.domains.chat.models  # noqa: F401
         import app.domains.promotions.models  # noqa: F401  (lesson_pass_types 참조, y0z1a2b3c4d5 가 만듦)
+        import app.domains.onboarding.models  # noqa: F401  (c4d5e6f8a9b0 이 만듦)
         # payments.customer_pass_id → customer_passes FK 도 passes 가 올라왔을 때만 선언 (마이그레이션 w8x9y0z1a2b3 이 만듦)
         from sqlalchemy import ForeignKeyConstraint
         from app.domains.payment.models import Payment

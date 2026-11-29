@@ -1,5 +1,6 @@
 // 홈 탭: 통계, 레슨 신청 처리, 완료할 레슨(일괄 완료), 오늘 예약
 import { useCallback, useState } from "react";
+import { Ionicons } from "@expo/vector-icons";
 import {
   View, Text, ScrollView, Pressable, Modal, TextInput,
   RefreshControl, StyleSheet, ActivityIndicator,
@@ -11,13 +12,13 @@ import { toLocalDateStr } from "@/lib/bookingUtils";
 import { lessonLine } from "@/lib/lessonText";
 
 const STATUS_COLOR: Record<string, string> = {
-  REQUESTED: "#f59e0b", CONFIRMED: "#3b82f6", COMPLETED: "#16a34a",
-  CANCELLED: "#9ca3af", NO_SHOW: "#ef4444",
+  REQUESTED: "#8a4200", CONFIRMED: "#55605a", COMPLETED: "#111715",
+  CANCELLED: "#6b7872", NO_SHOW: "#a32116",
 };
 const STATUS_LABEL: Record<string, string> = {
   REQUESTED: "대기", CONFIRMED: "확정", COMPLETED: "완료", CANCELLED: "취소", NO_SHOW: "노쇼",
 };
-const AVATAR_COLORS = ["#3b82f6", "#8b5cf6", "#ec4899", "#f97316", "#06b6d4", "#16a34a", "#dc2626"];
+const AVATAR_COLORS = ["#55605a", "#55605a", "#55605a", "#8a4200", "#55605a", "#111715", "#a32116"];
 
 const LESSON_TYPES = ["드라이버", "아이언샷", "어프로치", "퍼팅", "벙커샷", "코스레슨", "체력훈련", "기타"];
 const DECLINE_REASONS = ["일정 불가", "해당 시간 마감", "레슨 종류 불일치", "기타"];
@@ -27,7 +28,7 @@ function Avatar({ name, size = 44 }: { name: string; size?: number }) {
   const bg = AVATAR_COLORS[name.charCodeAt(0) % AVATAR_COLORS.length];
   return (
     <View style={{ width: size, height: size, borderRadius: size / 2, backgroundColor: bg, alignItems: "center", justifyContent: "center" }}>
-      <Text style={{ color: "#fff", fontSize: size * 0.42, fontWeight: "700" }}>{initial}</Text>
+      <Text style={{ color: "#fff", fontSize: size * 0.42, fontFamily: "NotoSansKR_700Bold" }}>{initial}</Text>
     </View>
   );
 }
@@ -99,6 +100,7 @@ export default function DashboardScreen() {
   const [stats, setStats] = useState<InstructorStats | null>(null);
   const [todayBookings, setTodayBookings] = useState<BookingRead[]>([]);
   const [manageBookings, setManageBookings] = useState<BookingRead[]>([]); // REQUESTED + CANCEL_REQUESTED
+  const [manageFilter, setManageFilter] = useState<"ALL" | "REQUESTED" | "CANCEL_REQUESTED">("ALL");
   const [customerMap, setCustomerMap] = useState<Record<string, string>>({});
   const [refreshing, setRefreshing] = useState(false);
   const [manageModalVisible, setManageModalVisible] = useState(false);
@@ -273,6 +275,12 @@ export default function DashboardScreen() {
   }
 
   const activeToday = todayBookings.filter(b => b.status !== "CANCELLED");
+  const shownManage = manageBookings.filter(b => manageFilter === "ALL" || b.status === manageFilter);
+  // 다음 레슨: 오늘의 확정 예약 중 아직 끝나지 않은 가장 이른 것
+  const nowTime = new Date().toTimeString().slice(0, 8);
+  const nextLessonId = [...activeToday]
+    .sort((a, b) => (a.start_time ?? "").localeCompare(b.start_time ?? ""))
+    .find(b => b.status === "CONFIRMED" && (b.end_time ?? "24") > nowTime)?.id ?? null;
   const dueChosen = dueBookings.filter(b => dueSelected.has(b.id));
   const dueAllSelected = dueBookings.length > 0 && dueChosen.length === dueBookings.length;
   const nameOf = (guestId: string) => customerMap[guestId] ?? "알 수 없음";
@@ -280,63 +288,56 @@ export default function DashboardScreen() {
   return (
     <View style={{ flex: 1 }}>
       <ScrollView style={s.container} refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />}>
-        <Text style={s.heading}>대시보드</Text>
+        {/* 머리: 오늘 날짜와 지금 처리할 것 */}
+        <Text style={s.dateLine}>{todayLine()}</Text>
+        <Text style={s.heading}>
+          {manageBookings.length > 0 ? `처리할 신청 ${manageBookings.length}건` : "처리할 신청이 없습니다"}
+        </Text>
 
         {stats && (
           <View style={s.statsRow}>
-            <StatBox label="담당고객" value={`${stats.customer_count}명`} color="#16a34a" />
-            <StatBox label="대기" value={String(stats.booking_counts.requested)} color="#f59e0b" />
-            <StatBox label="확정" value={String(stats.booking_counts.confirmed)} color="#3b82f6" />
+            <StatBox label="오늘 레슨" value={String(activeToday.length)} highlight />
+            <StatBox label="확정 예약" value={String(stats.booking_counts.confirmed)} />
+            <StatBox label="담당 고객" value={String(stats.customer_count)} last />
           </View>
         )}
 
         {/* 신청 관리 */}
         <>
-          <SectionHeader title="신청 관리" count={manageBookings.length} color="#6d28d9" bg="#ede9fe" />
+          <View style={s.filterHeader}>
+            <Text style={s.sectionTitle}>신청</Text>
+            <View style={s.filterRow}>
+              {([["ALL", "전체"], ["REQUESTED", "예약"], ["CANCEL_REQUESTED", "취소"]] as const).map(([f, label]) => {
+                const n = f === "ALL" ? manageBookings.length : manageBookings.filter(b => b.status === f).length;
+                return (
+                  <Pressable key={f} onPress={() => setManageFilter(f)} hitSlop={8} style={[s.filterTab, manageFilter === f && s.filterTabOn]}>
+                    <Text style={[s.filterTxt, manageFilter === f && s.filterTxtOn]}>{f === "ALL" ? label : `${label} ${n}`}</Text>
+                  </Pressable>
+                );
+              })}
+            </View>
+          </View>
           {manageBookings.length === 0 ? (
             <View style={s.emptyBox}><Text style={s.emptyText}>신청 내역 없음</Text></View>
           ) : (
-            <>{manageBookings.slice(0, MANAGE_LIMIT).map(b => {
-              const name = customerMap[b.guest_id] ?? "알 수 없음";
-              const isCancelReq = b.status === "CANCEL_REQUESTED";
-              return (
-                <Pressable key={b.id} style={[s.pendingCard, isCancelReq && s.cancelReqCard]} onPress={isCancelReq ? () => setCancelModalTarget(b) : undefined}>
-                  {isCancelReq && (
-                    <View style={s.cancelReqBanner}>
-                      <Text style={s.cancelReqBannerTxt}>취소 신청 — 탭하여 처리</Text>
+            <><View style={s.listCard}>
+              {shownManage.slice(0, MANAGE_LIMIT).map((b, i) => {
+                const isCancelReq = b.status === "CANCEL_REQUESTED";
+                return (
+                  <Pressable key={b.id} style={[s.listRow, i > 0 && s.listRowLine]} onPress={() => router.push(`/request/${b.id}` as never)}>
+                    <View style={{ flex: 1 }}>
+                      <Text style={s.listName}>{customerMap[b.guest_id] ?? "알 수 없음"}</Text>
+                      <Text style={s.listMeta}>{lessonLine(b)}</Text>
                     </View>
-                  )}
-                  <View style={s.pendingRow}>
-                    <View style={s.pendingLeft}>
-                      <Text style={s.pendingName}>{name}</Text>
-                      <Text style={s.pendingDate}>{b.when}</Text>
-                      {b.description ? (
-                        <Text style={s.pendingMemo} numberOfLines={2}>{b.description}</Text>
-                      ) : null}
-                      {isCancelReq && b.cancel_reason ? (
-                        <Text style={s.cancelReasonTxt} numberOfLines={1}>사유: {b.cancel_reason}</Text>
-                      ) : null}
+                    <View style={[s.kindBadge, isCancelReq && s.kindBadgeCancel]}>
+                      <Text style={[s.kindBadgeTxt, isCancelReq && s.kindBadgeTxtCancel]}>{isCancelReq ? "취소 신청" : "예약 신청"}</Text>
                     </View>
-                    <View style={s.pendingBtns}>
-                      {isCancelReq ? (
-                        <Text style={s.cancelDetailHint}>자세히{"\n"}보기 →</Text>
-                      ) : (
-                        <>
-                          {b.when > today && (
-                            <Pressable style={s.squareConfirm} onPress={() => { setSelectedTopic(""); setCustomTopic(""); setConfirmTarget({ id: b.id, name }); }}>
-                              <Text style={s.squareConfirmTxt}>수락</Text>
-                            </Pressable>
-                          )}
-                          <Pressable style={s.squareDecline} onPress={() => { setSelectedReason(""); setCustomReason(""); setDeclineTarget({ id: b.id, name }); }}>
-                            <Text style={s.squareDeclineTxt}>거절</Text>
-                          </Pressable>
-                        </>
-                      )}
-                    </View>
-                  </View>
-                </Pressable>
-              );
-            })}
+                    <Ionicons name="chevron-forward" size={18} color="#55605a" />
+                  </Pressable>
+                );
+              })}
+              {shownManage.length === 0 && <Text style={s.listEmpty}>이 조건에 맞는 신청이 없습니다</Text>}
+            </View>
             {manageBookings.length > MANAGE_LIMIT && (
               <Pressable style={s.moreBtn} onPress={() => setManageModalVisible(true)}>
                 <Text style={s.moreBtnTxt}>신청 관리 전체보기 ({manageBookings.length}건) →</Text>
@@ -346,7 +347,7 @@ export default function DashboardScreen() {
         </>
 
         {/* 완료할 레슨: 오늘까지의 확정 예약을 골라 한 번에 완료 */}
-        <SectionHeader title="완료할 레슨" count={dueBookings.length} color="#15803d" bg="#dcfce7" />
+        <SectionHeader title="완료할 레슨" count={dueBookings.length} color="#111715" bg="#eef1ee" />
         {dueBookings.length === 0 ? (
           <View style={s.emptyBox}><Text style={s.emptyText}>완료할 레슨이 없습니다.</Text></View>
         ) : (
@@ -382,55 +383,30 @@ export default function DashboardScreen() {
         )}
 
         {/* 오늘 예약 */}
-        <SectionHeader title="오늘 예약" count={activeToday.length} color="#16a34a" bg="#d1fae5" />
+        <View style={s.filterHeader}>
+          <Text style={s.sectionTitle}>오늘 레슨 {activeToday.length}</Text>
+          <Pressable onPress={() => router.push("/today" as never)} hitSlop={8}><Text style={s.linkTxt}>전체 일정</Text></Pressable>
+        </View>
         {activeToday.length === 0 ? (
           <View style={s.emptyBox}><Text style={s.emptyText}>오늘 예약이 없습니다.</Text></View>
-        ) : activeToday.map(b => {
-          const name = customerMap[b.guest_id] ?? "알 수 없음";
-          const sc = STATUS_COLOR[b.status] ?? "#9ca3af";
-          return (
-            <View key={b.id} style={[s.todayCard, { borderLeftColor: sc }]}>
-              <View style={s.pendingRow}>
-                <Avatar name={name} size={40} />
-                <View style={s.pendingLeft}>
-                  <Text style={s.customerName}>{name}</Text>
-                  {b.topic ? <Text style={s.topicTxt}>{b.topic}</Text> : null}
-                </View>
-                <View style={[s.statusPill, { backgroundColor: sc + "22" }]}>
-                  <Text style={[s.statusTxt, { color: sc }]}>{STATUS_LABEL[b.status] ?? b.status}</Text>
-                </View>
-              </View>
-              {b.description ? (
-                <View style={s.memoBox}>
-                  <Text style={s.memoLabel}>메모</Text>
-                  <Text style={s.memoText}>{b.description}</Text>
-                </View>
-              ) : null}
-              {b.status === "REQUESTED" && (
-                <View style={s.actions}>
-                  {b.when > today && (
-                    <Pressable style={[s.actionBtn, s.confirmBtn]} onPress={() => { setSelectedTopic(""); setCustomTopic(""); setConfirmTarget({ id: b.id, name }); }}>
-                      <Text style={s.actionTxt}>✓ 확정</Text>
-                    </Pressable>
-                  )}
-                  <Pressable style={[s.actionBtn, s.declineBtn]} onPress={() => { setSelectedReason(""); setCustomReason(""); setDeclineTarget({ id: b.id, name }); }}>
-                    <Text style={s.actionTxt}>✕ 거절</Text>
-                  </Pressable>
-                </View>
-              )}
-              {b.status === "CONFIRMED" && (
-                <View style={s.actions}>
-                  <Pressable style={[s.actionBtn, s.completeBtn]} onPress={() => setSimpleTarget({ id: b.id, action: "complete", label: "완료 처리" })}>
-                    <Text style={s.actionTxt}>완료</Text>
-                  </Pressable>
-                  <Pressable style={[s.actionBtn, s.noshowBtn]} onPress={() => setSimpleTarget({ id: b.id, action: "no-show", label: "노쇼 처리" })}>
-                    <Text style={s.actionTxt}>노쇼</Text>
-                  </Pressable>
-                </View>
-              )}
-            </View>
-          );
-        })}
+        ) : (
+          <View style={s.listCard}>
+            {[...activeToday].sort((x, y) => (x.start_time ?? "").localeCompare(y.start_time ?? "")).map((b, i) => {
+              const done = b.status === "COMPLETED" || b.status === "NO_SHOW";
+              return (
+                <Pressable key={b.id} style={[s.todayRow, i > 0 && s.listRowLine]} onPress={() => router.push("/today" as never)}>
+                  <Text style={[s.todayTime, done && s.todayDone]}>{b.start_time?.slice(0, 5) ?? ""}</Text>
+                  <Text style={[s.todayName, done && s.todayDone]} numberOfLines={1}>
+                    {customerMap[b.guest_id] ?? "알 수 없음"}<Text style={s.todayTopic}> · {b.topic ?? "레슨"}</Text>
+                  </Text>
+                  {nextLessonId === b.id
+                    ? <View style={s.nextBadge}><Text style={s.nextBadgeTxt}>다음</Text></View>
+                    : <Text style={s.todayStatus}>{STATUS_LABEL[b.status] ?? b.status}</Text>}
+                </Pressable>
+              );
+            })}
+          </View>
+        )}
 
         <View style={{ height: 40 }} />
       </ScrollView>
@@ -447,7 +423,7 @@ export default function DashboardScreen() {
         onConfirm={doConfirm}
         onCancel={() => setConfirmTarget(null)}
         confirmLabel={confirmLoading ? "처리 중..." : "확정"}
-        confirmColor="#2563eb"
+        confirmColor="#55605a"
       />
 
       {/* 거절 모달 - 사유 선택 */}
@@ -462,7 +438,7 @@ export default function DashboardScreen() {
         onConfirm={doDecline}
         onCancel={() => setDeclineTarget(null)}
         confirmLabel={declineLoading ? "처리 중..." : "거절 확정"}
-        confirmColor="#ef4444"
+        confirmColor="#a32116"
       />
 
       {/* 완료/노쇼 단순 확인 모달 */}
@@ -508,7 +484,7 @@ export default function DashboardScreen() {
               <Pressable style={[cm.btn, cm.cancelBtn]} onPress={() => setBulkConfirmVisible(false)} disabled={bulkLoading}>
                 <Text style={cm.cancelTxt}>취소</Text>
               </Pressable>
-              <Pressable style={[cm.btn, { backgroundColor: "#16a34a" }]} onPress={doBulkComplete} disabled={bulkLoading}>
+              <Pressable style={[cm.btn, { backgroundColor: "#111715" }]} onPress={doBulkComplete} disabled={bulkLoading}>
                 {bulkLoading ? <ActivityIndicator color="#fff" size="small" /> : <Text style={cm.okTxt}>완료 처리</Text>}
               </Pressable>
             </View>
@@ -548,7 +524,7 @@ export default function DashboardScreen() {
 
       {/* 신청 관리 전체 모달 */}
       <Modal visible={manageModalVisible} animationType="slide" presentationStyle="pageSheet">
-        <View style={{ flex: 1, backgroundColor: "#f3f4f6" }}>
+        <View style={{ flex: 1, backgroundColor: "#f4f6f4" }}>
           <View style={mm.header}>
             <Text style={mm.title}>신청 관리</Text>
             <Pressable onPress={() => setManageModalVisible(false)} style={mm.closeBtn}>
@@ -668,78 +644,114 @@ export default function DashboardScreen() {
   );
 }
 
-function StatBox({ label, value, color }: { label: string; value: string; color: string }) {
+// "11월 28일 토요일"
+function todayLine(): string {
+  const d = new Date();
+  return `${d.getMonth() + 1}월 ${d.getDate()}일 ${["일", "월", "화", "수", "목", "금", "토"][d.getDay()]}요일`;
+}
+
+// 어두운 띠 안의 숫자 한 칸. 오늘 레슨만 밝은 색으로 눈에 띄게 한다
+function StatBox({ label, value, highlight, last }: { label: string; value: string; highlight?: boolean; last?: boolean }) {
   return (
-    <View style={[s.statBox, { borderTopColor: color, borderTopWidth: 3 }]}>
-      <Text style={[s.statVal, { color }]}>{value}</Text>
+    <View style={[s.statBox, !last && s.statBoxLine]}>
       <Text style={s.statLabel}>{label}</Text>
+      <Text style={[s.statVal, highlight && s.statValOn]}>{value}</Text>
     </View>
   );
 }
 
-function SectionHeader({ title, count, color, bg }: { title: string; count: number; color: string; bg: string }) {
+function SectionHeader({ title, count }: { title: string; count: number; color?: string; bg?: string }) {
   return (
     <View style={s.sectionHeader}>
       <Text style={s.sectionTitle}>{title}</Text>
-      <View style={[s.badge, { backgroundColor: bg }]}>
-        <Text style={[s.badgeTxt, { color }]}>{count}</Text>
-      </View>
+      <Text style={s.sectionCount}>{count}</Text>
     </View>
   );
 }
 
 const s = StyleSheet.create({
-  container: { flex: 1, backgroundColor: "#f3f4f6" },
-  heading: { fontSize: 22, fontWeight: "700", paddingHorizontal: 20, paddingTop: 20, paddingBottom: 14 },
-  statsRow: { flexDirection: "row", gap: 8, paddingHorizontal: 16, marginBottom: 8 },
-  statBox: { flex: 1, backgroundColor: "#fff", borderRadius: 10, padding: 12, alignItems: "center" },
-  statVal: { fontSize: 20, fontWeight: "800", marginBottom: 2 },
-  statLabel: { fontSize: 11, color: "#6b7280" },
-  sectionHeader: { flexDirection: "row", alignItems: "center", gap: 8, paddingHorizontal: 16, paddingTop: 16, paddingBottom: 8 },
-  sectionTitle: { fontSize: 15, fontWeight: "700", color: "#111" },
-  badge: { paddingHorizontal: 9, paddingVertical: 2, borderRadius: 20 },
-  badgeTxt: { fontSize: 13, fontWeight: "700" },
+  container: { flex: 1, backgroundColor: "#eef2ec" },
+  heading: { fontSize: 26, lineHeight: 34, fontFamily: "NotoSansKR_700Bold", color: "#111715", letterSpacing: -0.5, paddingHorizontal: 20, paddingTop: 2, paddingBottom: 16 },
+  statsRow: { flexDirection: "row", marginHorizontal: 16, marginBottom: 8, backgroundColor: "#111715", borderRadius: 14, overflow: "hidden" },
+  statBox: { flex: 1, paddingVertical: 12, paddingHorizontal: 16 },
+  statVal: { fontSize: 18, fontFamily: "NotoSansKR_700Bold", color: "#fff", fontVariant: ["tabular-nums"] },
+  statLabel: { fontSize: 12, fontFamily: "NotoSansKR_400Regular", color: "#cdd3cf", marginBottom: 2 },
+  sectionHeader: { flexDirection: "row", alignItems: "center", gap: 8, paddingHorizontal: 20, paddingTop: 20, paddingBottom: 8 },
+  statBoxLine: { borderRightWidth: 1, borderRightColor: "#2b3531" },
+  statValOn: { color: "#c8f25c" },
+  dateLine: { fontSize: 13, fontFamily: "NotoSansKR_400Regular", color: "#55605a", paddingHorizontal: 20, paddingTop: 60 },
+  sectionCount: { fontSize: 13, fontFamily: "NotoSansKR_500Medium", color: "#111715", fontVariant: ["tabular-nums"] },
+  filterHeader: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: 20, paddingTop: 20, paddingBottom: 8 },
+  filterRow: { flexDirection: "row", gap: 12 },
+  filterTab: { paddingBottom: 4, borderBottomWidth: 2, borderBottomColor: "transparent" },
+  filterTabOn: { borderBottomColor: "#111715" },
+  filterTxt: { fontSize: 13, fontFamily: "NotoSansKR_400Regular", color: "#55605a" },
+  filterTxtOn: { fontFamily: "NotoSansKR_700Bold", color: "#111715" },
+  linkTxt: { fontSize: 13, fontFamily: "NotoSansKR_500Medium", color: "#111715", textDecorationLine: "underline" },
+  listCard: { marginHorizontal: 16, backgroundColor: "#fff", borderRadius: 14, borderWidth: 1, borderColor: "#dde2de", paddingHorizontal: 16 },
+  listRow: { flexDirection: "row", alignItems: "center", gap: 8, paddingVertical: 12, minHeight: 68 },
+  listRowLine: { borderTopWidth: 1, borderTopColor: "#eef1ee" },
+  listName: { fontSize: 16, fontFamily: "NotoSansKR_500Medium", color: "#111715" },
+  listMeta: { fontSize: 13, fontFamily: "NotoSansKR_400Regular", color: "#55605a", marginTop: 2, fontVariant: ["tabular-nums"] },
+  listEmpty: { fontSize: 13, fontFamily: "NotoSansKR_400Regular", color: "#6b7872", textAlign: "center", paddingVertical: 20 },
+  kindBadge: { paddingHorizontal: 8, height: 24, borderRadius: 12, backgroundColor: "#ffefd9", justifyContent: "center" },
+  kindBadgeCancel: { backgroundColor: "#fde8e6" },
+  kindBadgeTxt: { fontSize: 12, fontFamily: "NotoSansKR_500Medium", color: "#8a4200" },
+  kindBadgeTxtCancel: { color: "#a32116" },
+  todayRow: { flexDirection: "row", alignItems: "center", gap: 12, minHeight: 48 },
+  todayTime: { width: 44, fontSize: 14, fontFamily: "NotoSansKR_500Medium", color: "#111715", fontVariant: ["tabular-nums"] },
+  todayName: { flex: 1, fontSize: 15, fontFamily: "NotoSansKR_500Medium", color: "#111715" },
+  todayTopic: { fontFamily: "NotoSansKR_400Regular", color: "#55605a" },
+  todayDone: { color: "#6b7872" },
+  todayStatus: { fontSize: 12, fontFamily: "NotoSansKR_400Regular", color: "#55605a" },
+  nextBadge: { paddingHorizontal: 10, height: 24, borderRadius: 12, backgroundColor: "#c8f25c", justifyContent: "center" },
+  nextBadgeTxt: { fontSize: 12, fontFamily: "NotoSansKR_700Bold", color: "#111715" },
+  sectionTitle: { fontSize: 13, fontFamily: "NotoSansKR_400Regular", color: "#55605a" },
+  badge: { paddingHorizontal: 8, paddingVertical: 2, borderRadius: 10 },
+  badgeTxt: { fontSize: 13, fontFamily: "NotoSansKR_700Bold" },
 
   // 신청 대기 카드
-  pendingCard: { backgroundColor: "#fff", marginHorizontal: 16, marginBottom: 10, borderRadius: 12, padding: 16, borderWidth: 2, borderColor: "#111" },
+  pendingCard: { backgroundColor: "#fff", marginHorizontal: 16, marginBottom: 10, borderRadius: 12, padding: 16, borderWidth: 1, borderColor: "#dde2de" },
   pendingRow: { flexDirection: "row", alignItems: "center", gap: 12 },
   pendingLeft: { flex: 1, gap: 4 },
-  pendingName: { fontSize: 18, fontWeight: "800", color: "#111" },
-  pendingDate: { fontSize: 12, color: "#9ca3af" },
-  pendingMemo: { fontSize: 13, color: "#3b82f6", lineHeight: 18, marginTop: 2 },
+  pendingName: { fontSize: 18, fontFamily: "NotoSansKR_700Bold", color: "#111715" },
+  pendingDate: { fontSize: 12, fontFamily: "NotoSansKR_400Regular", color: "#6b7872" },
+  pendingMemo: { fontSize: 13, fontFamily: "NotoSansKR_400Regular", color: "#55605a", lineHeight: 18, marginTop: 2 },
   pendingBtns: { flexDirection: "row", gap: 8 },
-  squareConfirm: { width: 64, height: 64, borderWidth: 2, borderColor: "#2563eb", borderRadius: 10, alignItems: "center", justifyContent: "center", backgroundColor: "#eff6ff" },
-  squareDecline: { width: 64, height: 64, borderWidth: 2, borderColor: "#d1d5db", borderRadius: 10, alignItems: "center", justifyContent: "center", backgroundColor: "#fff" },
-  squareConfirmTxt: { color: "#2563eb", fontSize: 13, fontWeight: "700" },
-  squareDeclineTxt: { color: "#374151", fontSize: 13, fontWeight: "700" },
+  squareConfirm: { width: 64, height: 64, borderRadius: 10, alignItems: "center", justifyContent: "center", backgroundColor: "#111715" },
+  squareDecline: { width: 64, height: 64, borderWidth: 1, borderColor: "#cdd3cf", borderRadius: 10, alignItems: "center", justifyContent: "center", backgroundColor: "#fff" },
+  squareConfirmTxt: { color: "#fff", fontSize: 14, fontFamily: "NotoSansKR_500Medium" },
+  squareDeclineTxt: { color: "#55605a", fontSize: 14, fontFamily: "NotoSansKR_500Medium" },
 
-  cancelReqCard: { borderColor: "#f97316", backgroundColor: "#fff7ed" },
-  cancelDetailHint: { color: "#f97316", fontSize: 12, fontWeight: "700", textAlign: "center", lineHeight: 18 },
-  cancelReqBanner: { backgroundColor: "#f97316", borderRadius: 6, alignSelf: "flex-start", paddingHorizontal: 8, paddingVertical: 2, marginBottom: 8 },
-  cancelReqBannerTxt: { color: "#fff", fontSize: 11, fontWeight: "700" },
-  cancelReasonTxt: { fontSize: 12, color: "#c2410c", marginTop: 2 },
-  moreBtn: { marginHorizontal: 16, marginBottom: 10, padding: 12, backgroundColor: "#f3f4f6", borderRadius: 10, alignItems: "center" },
-  moreBtnTxt: { color: "#6b7280", fontSize: 13, fontWeight: "600" },
-  memoBox: { backgroundColor: "#f9fafb", borderRadius: 8, padding: 10, marginTop: 10 },
-  memoLabel: { fontSize: 10, color: "#9ca3af", marginBottom: 2, fontWeight: "600" },
-  memoText: { fontSize: 13, color: "#374151", lineHeight: 18 },
+  cancelReqCard: { borderColor: "#8a4200", backgroundColor: "#ffefd9" },
+  cancelDetailHint: { color: "#8a4200", fontSize: 12, fontFamily: "NotoSansKR_700Bold", textAlign: "center", lineHeight: 18 },
+  cancelReqBanner: { backgroundColor: "#8a4200", borderRadius: 6, alignSelf: "flex-start", paddingHorizontal: 8, paddingVertical: 2, marginBottom: 8 },
+  cancelReqBannerTxt: { color: "#fff", fontSize: 11, fontFamily: "NotoSansKR_700Bold" },
+  cancelReasonTxt: { fontSize: 12, fontFamily: "NotoSansKR_400Regular", color: "#8a4200", marginTop: 2 },
+  moreBtn: { marginHorizontal: 16, marginBottom: 10, padding: 12, backgroundColor: "#f4f6f4", borderRadius: 10, alignItems: "center" },
+  moreBtnTxt: { color: "#55605a", fontSize: 13, fontFamily: "NotoSansKR_500Medium" },
+  memoBox: { backgroundColor: "#eef2ec", borderRadius: 8, padding: 10, marginTop: 10 },
+  memoLabel: { fontSize: 11, color: "#6b7872", marginBottom: 2, fontFamily: "NotoSansKR_500Medium" },
+  memoText: { fontSize: 13, fontFamily: "NotoSansKR_400Regular", color: "#55605a", lineHeight: 18 },
 
   // 오늘 예약
-  todayCard: { backgroundColor: "#fff", marginHorizontal: 16, marginBottom: 8, borderRadius: 12, padding: 14, borderLeftWidth: 4 },
-  customerName: { fontSize: 15, fontWeight: "700", color: "#111" },
-  topicTxt: { fontSize: 12, color: "#3b82f6", fontWeight: "600", marginTop: 1 },
-  statusPill: { paddingHorizontal: 10, paddingVertical: 4, borderRadius: 20 },
-  statusTxt: { fontSize: 12, fontWeight: "700" },
+  todayCard: { backgroundColor: "#fff", marginHorizontal: 16, marginBottom: 8, borderRadius: 14, padding: 16, borderWidth: 1, borderColor: "#dde2de" },
+  customerName: { fontSize: 15, fontFamily: "NotoSansKR_700Bold", color: "#111715" },
+  topicTxt: { fontSize: 12, color: "#55605a", fontFamily: "NotoSansKR_500Medium", marginTop: 1 },
+  statusPill: { paddingHorizontal: 10, paddingVertical: 4, borderRadius: 10 },
+  statusTxt: { fontSize: 12, fontFamily: "NotoSansKR_700Bold" },
   actions: { flexDirection: "row", gap: 8, marginTop: 10 },
-  actionBtn: { flex: 1, paddingVertical: 11, borderRadius: 10, alignItems: "center" },
-  actionTxt: { color: "#fff", fontSize: 14, fontWeight: "700" },
-  confirmBtn: { backgroundColor: "#2563eb" },
-  declineBtn: { backgroundColor: "#9ca3af" },
-  completeBtn: { backgroundColor: "#16a34a" },
-  noshowBtn: { backgroundColor: "#ef4444" },
+  actionBtn: { flex: 1, paddingVertical: 12, borderRadius: 10, alignItems: "center" },
+  actionTxt: { color: "#fff", fontSize: 14, fontFamily: "NotoSansKR_500Medium" },
+  actionTxtQuiet: { color: "#55605a", fontSize: 14, fontFamily: "NotoSansKR_500Medium" },
+  actionTxtDanger: { color: "#a32116", fontSize: 14, fontFamily: "NotoSansKR_500Medium" },
+  confirmBtn: { backgroundColor: "#111715" },
+  declineBtn: { backgroundColor: "#fff", borderWidth: 1, borderColor: "#cdd3cf" },
+  completeBtn: { backgroundColor: "#111715" },
+  noshowBtn: { backgroundColor: "#fff", borderWidth: 1, borderColor: "#cdd3cf" },
 
   emptyBox: { margin: 16, padding: 24, backgroundColor: "#fff", borderRadius: 12, alignItems: "center" },
-  emptyText: { color: "#9ca3af", fontSize: 14 },
+  emptyText: { color: "#6b7872", fontSize: 14, fontFamily: "NotoSansKR_400Regular" },
 });
 
 // 단순 확인 모달 스타일
@@ -747,85 +759,85 @@ const s = StyleSheet.create({
 const bk = StyleSheet.create({
   box: { backgroundColor: "#fff", marginHorizontal: 16, marginBottom: 10, borderRadius: 12, padding: 12, gap: 6 },
   allRow: { flexDirection: "row", alignItems: "center", gap: 10, paddingVertical: 6, paddingHorizontal: 4 },
-  allTxt: { fontSize: 13, color: "#6b7280", fontWeight: "600" },
-  row: { flexDirection: "row", alignItems: "center", gap: 10, paddingVertical: 10, paddingHorizontal: 4, borderTopWidth: 1, borderTopColor: "#f3f4f6" },
-  rowOn: { backgroundColor: "#f0fdf4" },
-  check: { width: 22, height: 22, borderRadius: 6, borderWidth: 2, borderColor: "#d1d5db", alignItems: "center", justifyContent: "center" },
-  checkOn: { backgroundColor: "#16a34a", borderColor: "#16a34a" },
-  checkTxt: { color: "#fff", fontSize: 13, fontWeight: "800" },
-  name: { fontSize: 15, fontWeight: "700", color: "#111" },
-  when: { fontSize: 12, color: "#6b7280", marginTop: 2 },
-  noteBtn: { paddingHorizontal: 10, paddingVertical: 7, borderRadius: 8, borderWidth: 1, borderColor: "#16a34a", backgroundColor: "#fff" },
-  noteBtnTxt: { fontSize: 12, color: "#15803d", fontWeight: "700" },
-  submit: { marginTop: 6, backgroundColor: "#16a34a", paddingVertical: 12, borderRadius: 10, alignItems: "center" },
-  submitOff: { backgroundColor: "#d1d5db" },
-  submitTxt: { color: "#fff", fontSize: 14, fontWeight: "700" },
+  allTxt: { fontSize: 13, color: "#55605a", fontFamily: "NotoSansKR_500Medium" },
+  row: { flexDirection: "row", alignItems: "center", gap: 10, paddingVertical: 10, paddingHorizontal: 4, borderTopWidth: 1, borderTopColor: "#f4f6f4" },
+  rowOn: { backgroundColor: "#eef1ee" },
+  check: { width: 22, height: 22, borderRadius: 6, borderWidth: 2, borderColor: "#cdd3cf", alignItems: "center", justifyContent: "center" },
+  checkOn: { backgroundColor: "#111715", borderColor: "#111715" },
+  checkTxt: { color: "#fff", fontSize: 13, fontFamily: "NotoSansKR_700Bold" },
+  name: { fontSize: 15, fontFamily: "NotoSansKR_700Bold", color: "#111715" },
+  when: { fontSize: 12, fontFamily: "NotoSansKR_400Regular", color: "#55605a", marginTop: 2 },
+  noteBtn: { paddingHorizontal: 10, paddingVertical: 8, borderRadius: 8, borderWidth: 1, borderColor: "#111715", backgroundColor: "#fff" },
+  noteBtnTxt: { fontSize: 12, color: "#111715", fontFamily: "NotoSansKR_700Bold" },
+  submit: { marginTop: 6, backgroundColor: "#111715", paddingVertical: 12, borderRadius: 10, alignItems: "center" },
+  submitOff: { backgroundColor: "#cdd3cf" },
+  submitTxt: { color: "#fff", fontSize: 14, fontFamily: "NotoSansKR_700Bold" },
   sheet: { backgroundColor: "#fff", borderRadius: 16, padding: 20, width: 320, gap: 12 },
-  group: { borderWidth: 1, borderColor: "#e5e7eb", borderRadius: 10, padding: 12, marginBottom: 8, gap: 4 },
-  groupFailed: { borderColor: "#fecaca", backgroundColor: "#fef2f2" },
+  group: { borderWidth: 1, borderColor: "#dde2de", borderRadius: 10, padding: 12, marginBottom: 8, gap: 4 },
+  groupFailed: { borderColor: "#f3c9c5", backgroundColor: "#fde8e6" },
   groupHead: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginBottom: 2 },
-  groupName: { fontSize: 15, fontWeight: "800", color: "#111" },
-  groupCount: { fontSize: 12, fontWeight: "700", color: "#15803d" },
-  groupLine: { fontSize: 13, color: "#374151" },
-  failReason: { fontSize: 12, color: "#b91c1c", marginBottom: 4 },
-  total: { fontSize: 13, fontWeight: "700", color: "#111", textAlign: "center" },
+  groupName: { fontSize: 15, fontFamily: "NotoSansKR_700Bold", color: "#111715" },
+  groupCount: { fontSize: 12, fontFamily: "NotoSansKR_700Bold", color: "#111715" },
+  groupLine: { fontSize: 13, fontFamily: "NotoSansKR_400Regular", color: "#55605a" },
+  failReason: { fontSize: 12, fontFamily: "NotoSansKR_400Regular", color: "#a32116", marginBottom: 4 },
+  total: { fontSize: 13, fontFamily: "NotoSansKR_700Bold", color: "#111715", textAlign: "center" },
 });
 
 const cm = StyleSheet.create({
   backdrop: { flex: 1, backgroundColor: "rgba(0,0,0,0.5)", alignItems: "center", justifyContent: "center" },
   sheet: { backgroundColor: "#fff", borderRadius: 16, padding: 24, width: 300, gap: 12 },
-  title: { fontSize: 17, fontWeight: "700", color: "#111", textAlign: "center" },
-  body: { fontSize: 14, color: "#374151", textAlign: "center" },
+  title: { fontSize: 16, fontFamily: "NotoSansKR_700Bold", color: "#111715", textAlign: "center" },
+  body: { fontSize: 14, fontFamily: "NotoSansKR_400Regular", color: "#55605a", textAlign: "center" },
   btnRow: { flexDirection: "row", gap: 10 },
   btn: { flex: 1, paddingVertical: 12, borderRadius: 10, alignItems: "center" },
-  cancelBtn: { backgroundColor: "#f3f4f6" },
-  cancelTxt: { color: "#374151", fontWeight: "600" },
-  okBtn: { backgroundColor: "#2563eb" },
-  okTxt: { color: "#fff", fontWeight: "700" },
+  cancelBtn: { backgroundColor: "#f4f6f4" },
+  cancelTxt: { color: "#55605a", fontFamily: "NotoSansKR_500Medium" },
+  okBtn: { backgroundColor: "#55605a" },
+  okTxt: { color: "#fff", fontFamily: "NotoSansKR_700Bold" },
 });
 
 // 피커 모달 스타일
 const mm = StyleSheet.create({
-  header: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", paddingHorizontal: 20, paddingTop: 20, paddingBottom: 14, backgroundColor: "#fff", borderBottomWidth: 1, borderBottomColor: "#f3f4f6" },
-  title: { fontSize: 20, fontWeight: "700", color: "#111" },
+  header: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", paddingHorizontal: 20, paddingTop: 20, paddingBottom: 16, backgroundColor: "#fff", borderBottomWidth: 1, borderBottomColor: "#f4f6f4" },
+  title: { fontSize: 20, fontFamily: "NotoSansKR_700Bold", color: "#111715" },
   closeBtn: { padding: 4 },
-  closeTxt: { fontSize: 18, color: "#9ca3af" },
+  closeTxt: { fontSize: 18, fontFamily: "NotoSansKR_400Regular", color: "#6b7872" },
 });
 
 const cancelSt = StyleSheet.create({
   backdrop: { flex: 1, backgroundColor: "rgba(0,0,0,0.55)", alignItems: "center", justifyContent: "center" },
   sheet: { backgroundColor: "#fff", borderRadius: 16, padding: 24, width: 300 },
-  title: { fontSize: 16, fontWeight: "700", color: "#111", marginBottom: 16, textAlign: "center" },
-  row: { flexDirection: "row", justifyContent: "space-between", paddingVertical: 10, borderBottomWidth: 1, borderBottomColor: "#f3f4f6" },
-  label: { fontSize: 13, color: "#6b7280" },
-  value: { fontSize: 13, fontWeight: "600", color: "#111" },
-  reasonBox: { backgroundColor: "#fff7ed", borderRadius: 10, padding: 12, marginTop: 14 },
-  reasonLabel: { fontSize: 11, color: "#9ca3af", fontWeight: "600", marginBottom: 4 },
-  reasonText: { fontSize: 14, color: "#c2410c", lineHeight: 20 },
-  btnRow: { flexDirection: "row", gap: 10, marginTop: 18 },
-  rejectBtn: { flex: 1, paddingVertical: 13, borderRadius: 10, backgroundColor: "#f3f4f6", alignItems: "center" },
-  rejectTxt: { color: "#374151", fontWeight: "700", fontSize: 14 },
-  approveBtn: { flex: 1, paddingVertical: 13, borderRadius: 10, backgroundColor: "#ef4444", alignItems: "center" },
-  approveTxt: { color: "#fff", fontWeight: "700", fontSize: 14 },
+  title: { fontSize: 16, fontFamily: "NotoSansKR_700Bold", color: "#111715", marginBottom: 16, textAlign: "center" },
+  row: { flexDirection: "row", justifyContent: "space-between", paddingVertical: 10, borderBottomWidth: 1, borderBottomColor: "#f4f6f4" },
+  label: { fontSize: 13, fontFamily: "NotoSansKR_400Regular", color: "#55605a" },
+  value: { fontSize: 13, fontFamily: "NotoSansKR_500Medium", color: "#111715" },
+  reasonBox: { backgroundColor: "#ffefd9", borderRadius: 10, padding: 12, marginTop: 16 },
+  reasonLabel: { fontSize: 11, color: "#6b7872", fontFamily: "NotoSansKR_500Medium", marginBottom: 4 },
+  reasonText: { fontSize: 14, fontFamily: "NotoSansKR_400Regular", color: "#8a4200", lineHeight: 20 },
+  btnRow: { flexDirection: "row", gap: 10, marginTop: 16 },
+  rejectBtn: { flex: 1, paddingVertical: 12, borderRadius: 10, backgroundColor: "#f4f6f4", alignItems: "center" },
+  rejectTxt: { color: "#55605a", fontFamily: "NotoSansKR_700Bold", fontSize: 14 },
+  approveBtn: { flex: 1, paddingVertical: 12, borderRadius: 10, backgroundColor: "#a32116", alignItems: "center" },
+  approveTxt: { color: "#fff", fontFamily: "NotoSansKR_700Bold", fontSize: 14 },
   closeRow: { marginTop: 12, alignItems: "center" },
-  closeTxt: { color: "#9ca3af", fontSize: 13, paddingVertical: 4 },
+  closeTxt: { color: "#6b7872", fontSize: 13, fontFamily: "NotoSansKR_400Regular", paddingVertical: 4 },
 });
 
 const pm = StyleSheet.create({
   backdrop: { flex: 1, backgroundColor: "rgba(0,0,0,0.5)", alignItems: "center", justifyContent: "center" },
-  sheet: { backgroundColor: "#fff", borderRadius: 20, padding: 24, width: 320, gap: 4 },
-  title: { fontSize: 15, fontWeight: "700", color: "#111", marginBottom: 10 },
-  option: { flexDirection: "row", alignItems: "center", gap: 12, paddingVertical: 11, paddingHorizontal: 8, borderRadius: 10 },
-  optionOn: { backgroundColor: "#eff6ff" },
-  radio: { width: 18, height: 18, borderRadius: 9, borderWidth: 2, borderColor: "#d1d5db" },
-  radioOn: { borderColor: "#2563eb", backgroundColor: "#2563eb" },
-  optTxt: { fontSize: 15, color: "#374151" },
-  optTxtOn: { color: "#1d4ed8", fontWeight: "700" },
-  customInput: { borderWidth: 1, borderColor: "#e5e7eb", borderRadius: 10, padding: 10, fontSize: 14, marginTop: 4, marginBottom: 4 },
+  sheet: { backgroundColor: "#fff", borderRadius: 10, padding: 24, width: 320, gap: 4 },
+  title: { fontSize: 15, fontFamily: "NotoSansKR_700Bold", color: "#111715", marginBottom: 10 },
+  option: { flexDirection: "row", alignItems: "center", gap: 12, paddingVertical: 12, paddingHorizontal: 8, borderRadius: 10 },
+  optionOn: { backgroundColor: "#eef1ee" },
+  radio: { width: 18, height: 18, borderRadius: 8, borderWidth: 2, borderColor: "#cdd3cf" },
+  radioOn: { borderColor: "#55605a", backgroundColor: "#55605a" },
+  optTxt: { fontSize: 15, fontFamily: "NotoSansKR_400Regular", color: "#55605a" },
+  optTxtOn: { color: "#55605a", fontFamily: "NotoSansKR_700Bold" },
+  customInput: { borderWidth: 1, borderColor: "#dde2de", borderRadius: 10, padding: 10, fontSize: 14, fontFamily: "NotoSansKR_400Regular", marginTop: 4, marginBottom: 4 },
   btnRow: { flexDirection: "row", gap: 10, marginTop: 12 },
   btn: { flex: 1, paddingVertical: 12, borderRadius: 10, alignItems: "center" },
   btnDisabled: { opacity: 0.4 },
-  cancelBtn: { backgroundColor: "#f3f4f6" },
-  cancelTxt: { color: "#374151", fontWeight: "600", fontSize: 14 },
-  confirmTxt: { color: "#fff", fontWeight: "700", fontSize: 14 },
+  cancelBtn: { backgroundColor: "#f4f6f4" },
+  cancelTxt: { color: "#55605a", fontFamily: "NotoSansKR_500Medium", fontSize: 14 },
+  confirmTxt: { color: "#fff", fontFamily: "NotoSansKR_700Bold", fontSize: 14 },
 });

@@ -262,3 +262,41 @@ export interface PromotionRead {
   created_at: string;
   updated_at: string;
 }
+
+// 이용약관·개인정보처리방침 (GET /legal/{key}). 본문은 구역(제목)과 블록(문단·목록·표)으로 온다
+export interface LegalBlock {
+  type: "paragraph" | "list" | "table";
+  text?: string | null;
+  items?: string[] | null;
+  header?: string[] | null;
+  rows?: string[][] | null;
+}
+export interface LegalDocument {
+  key: string;
+  title: string;
+  version: string;
+  effective_date: string;
+  is_draft: boolean;
+  sections: { heading: string | null; blocks: LegalBlock[] }[];
+}
+
+// 고객 등록 (강사) — POST/GET /users/me/customer-registrations
+export interface CustomerRegistrationRead {
+  status: "LINKED" | "PENDING";   // LINKED = 이미 계정이 있는 고객을 연결함, PENDING = 고객의 첫 로그인을 기다리는 중
+  id: number | null;
+  email: string;
+  display_name: string;
+  created_at: string | null;
+}
+
+// 약관·개인정보처리방침 동의 — GET/POST /consents/me
+export interface ConsentDocument {
+  key: string;
+  title: string;
+  version: string;
+  agreed: boolean;
+}
+export interface ConsentStatus {
+  all_agreed: boolean;
+  documents: ConsentDocument[];
+}

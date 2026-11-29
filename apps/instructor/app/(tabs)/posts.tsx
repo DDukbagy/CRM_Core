@@ -1,5 +1,6 @@
 // 게시물 탭: 작성·수정·삭제, 미디어 업로드, 댓글
 import { useEffect, useState, useCallback, useRef } from "react";
+import { Ionicons } from "@expo/vector-icons";
 import { View, Text, FlatList, Pressable, Modal, TextInput, StyleSheet, Image, ActivityIndicator, Dimensions, ScrollView, Platform } from "react-native";
 import { appAlert } from "@/lib/alert";
 import * as ImagePicker from "expo-image-picker";
@@ -60,7 +61,7 @@ function CustomerDropdown({ customers, selectedId, onSelect }: {
   return (
     <View style={{ zIndex: 10 }}>
       <Pressable style={dd.trigger} onPress={() => setOpen((v) => !v)}>
-        <Text style={[dd.triggerText, !selected && { color: "#9ca3af" }]}>
+        <Text style={[dd.triggerText, !selected && { color: "#6b7872" }]}>
           {selected ? customerLabel(selected) : "고객 선택"}
         </Text>
         <Text style={dd.arrow}>{open ? "▲" : "▼"}</Text>
@@ -138,11 +139,11 @@ function CommentsSection({ postId }: { postId: string }) {
   return (
     <View>
       <Pressable onPress={toggle} style={cm.btn}>
-        <Text style={cm.btnText}>💬 댓글 {open ? "접기" : "보기"}</Text>
+        <Text style={cm.btnText}>댓글 {open ? "접기" : "보기"}</Text>
       </Pressable>
       {open && (
         <View style={cm.box}>
-          {loading ? <ActivityIndicator size="small" color="#6b7280" />
+          {loading ? <ActivityIndicator size="small" color="#55605a" />
             : comments.length === 0 ? <Text style={cm.empty}>댓글이 없습니다</Text>
             : comments.map((c) => (
               <View key={c.id} style={cm.row}>
@@ -158,7 +159,7 @@ function CommentsSection({ postId }: { postId: string }) {
             ))
           }
           <View style={cm.inputRow}>
-            <TextInput value={input} onChangeText={setInput} placeholder="댓글 입력..." style={cm.input} placeholderTextColor="#9ca3af" />
+            <TextInput value={input} onChangeText={setInput} placeholder="댓글 입력..." style={cm.input} placeholderTextColor="#6b7872" />
             <Pressable onPress={send} disabled={sending} style={cm.sendBtn}>
               <Text style={cm.sendText}>{sending ? "..." : "전송"}</Text>
             </Pressable>
@@ -207,7 +208,7 @@ function PostCard({ post, onDelete, onEdit }: {
             </>
           ) : (
             <View style={s.noMediaBox}>
-              <Text style={s.noMediaIcon}>{isFeedback ? "💬" : "📢"}</Text>
+              <Ionicons name={isFeedback ? "chatbubble-outline" : "megaphone-outline"} color="#6b7872" style={s.noMediaIcon} />
               <Text style={s.noMediaLabel}>텍스트</Text>
             </View>
           )}
@@ -217,13 +218,13 @@ function PostCard({ post, onDelete, onEdit }: {
         <View style={s.infoCol}>
           <View style={s.badgeRow}>
             <View style={[s.badge, isFeedback ? s.badgeFeedback : post.title === "프로모션" ? s.badgePromo : s.badgePost]}>
-              <Text style={s.badgeText}>{isFeedback ? "피드백" : post.title === "프로모션" ? "📢 프로모션" : "📝 게시글"}</Text>
+              <Text style={s.badgeText}>{isFeedback ? "피드백" : post.title === "프로모션" ? "프로모션" : "게시글"}</Text>
             </View>
             {post.is_public && <View style={s.badgePublic}><Text style={s.badgeText}>공개</Text></View>}
           </View>
           <Text style={s.postContent} numberOfLines={6}>{post.content ?? ""}</Text>
           {isFeedback && (
-            <Text style={s.customerLabel}>👤 {post.customer_name ?? post.customer_id?.slice(0, 8) ?? "-"}</Text>
+            <Text style={s.customerLabel}>{post.customer_name ?? post.customer_id?.slice(0, 8) ?? "-"}</Text>
           )}
           <CommentsSection postId={post.id} />
           <View style={s.cardFooter}>
@@ -297,14 +298,14 @@ function PostForm({
         uploading ? (
           <View style={fm.emptyMediaOuter}>
             <View style={fm.emptyMediaInner}>
-              <ActivityIndicator color="#16a34a" size="large" />
+              <ActivityIndicator color="#111715" size="large" />
               <Text style={fm.uploadingText}>업로드 중...</Text>
             </View>
           </View>
         ) : (
           <Pressable style={fm.emptyMediaOuter} onPress={onUpload}>
             <View style={fm.emptyMediaInner}>
-              <Text style={fm.emptyMediaIcon}>🖼</Text>
+              <Ionicons name="image-outline" color="#6b7872" style={fm.emptyMediaIcon} />
               <Text style={fm.emptyMediaLabel}>탭하여 사진·동영상 추가</Text>
             </View>
           </Pressable>
@@ -320,7 +321,7 @@ function PostForm({
                   return uploading ? (
                     <View key="add" style={fm.gridCell}>
                       <View style={fm.addCellInner}>
-                        <ActivityIndicator color="#16a34a" />
+                        <ActivityIndicator color="#111715" />
                       </View>
                     </View>
                   ) : (
@@ -373,7 +374,7 @@ function PostForm({
               onPress={() => onChangeSubType(opt)}
             >
               <Text style={[fm.segmentText, form.sub_type === opt && fm.segmentTextActive]}>
-                {opt === "프로모션" ? "📢 프로모션" : "📝 게시글"}
+                {opt === "프로모션" ? "프로모션" : "게시글"}
               </Text>
             </Pressable>
           ))}
@@ -387,7 +388,7 @@ function PostForm({
         placeholder="내용을 입력하세요..."
         style={fm.contentInput}
         multiline
-        placeholderTextColor="#9ca3af"
+        placeholderTextColor="#6b7872"
         textAlignVertical="top"
       />
 
@@ -703,7 +704,7 @@ export default function PostsScreen() {
         contentContainerStyle={posts.length === 0 ? s.emptyContainer : { paddingBottom: 100 }}
         ListEmptyComponent={
           <View style={s.emptyBox}>
-            <Text style={s.emptyIcon}>📭</Text>
+            <Ionicons name="mail-open-outline" color="#6b7872" style={s.emptyIcon} />
             <Text style={s.emptyText}>등록된 게시물이 없습니다</Text>
           </View>
         }
@@ -720,10 +721,10 @@ export default function PostsScreen() {
             <Text style={s.typeSheetTitle}>어떤 글을 올리시겠어요?</Text>
             <View style={s.typeCards}>
               {([
-                { key: "PROMOTION", icon: "📝", label: "게시글", sub: "홍보·소식" },
+                { key: "PROMOTION", icon: "create-outline", label: "게시글", sub: "홍보·소식" },
               ] as { key: "PROMOTION" | "FEEDBACK"; icon: string; label: string; sub: string }[]).map((t) => (
                 <Pressable key={t.key} style={s.typeCard} onPress={() => openCreate(t.key)}>
-                  <Text style={s.typeCardIcon}>{t.icon}</Text>
+                  <Ionicons name={t.icon as any} color="#55605a" style={s.typeCardIcon} />
                   <Text style={s.typeCardLabel}>{t.label}</Text>
                   <Text style={s.typeCardSub}>{t.sub}</Text>
                 </Pressable>
@@ -738,7 +739,7 @@ export default function PostsScreen() {
         <View style={s.modal}>
           <View style={s.modalHeader}>
             <Text style={s.modalTitle}>
-              {isEditing ? "글 수정" : postType === "PROMOTION" ? "📝 게시글" : "💬 피드백"}
+              {isEditing ? "글 수정" : postType === "PROMOTION" ? "게시글" : "피드백"}
             </Text>
           </View>
           <PostForm
@@ -766,54 +767,54 @@ export default function PostsScreen() {
 const mv = StyleSheet.create({
   backdrop: { flex: 1, backgroundColor: "rgba(0,0,0,0.95)", justifyContent: "center", alignItems: "center" },
   closeBtn: { position: "absolute", top: 52, right: 20, zIndex: 10, width: 36, height: 36, borderRadius: 18, backgroundColor: "rgba(255,255,255,0.2)", alignItems: "center", justifyContent: "center" },
-  closeText: { color: "#fff", fontSize: 16, fontWeight: "700" },
+  closeText: { color: "#fff", fontSize: 16, fontFamily: "NotoSansKR_700Bold" },
   img: { width: SW, height: SH * 0.8 },
 });
 
 // 드롭다운 스타일 (인라인, 중첩 Modal 없음)
 const dd = StyleSheet.create({
   trigger: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: 12, paddingVertical: 12, backgroundColor: "#fff" },
-  triggerText: { fontSize: 14, color: "#111827", flex: 1 },
-  arrow: { fontSize: 11, color: "#9ca3af" },
+  triggerText: { fontSize: 14, fontFamily: "NotoSansKR_400Regular", color: "#111715", flex: 1 },
+  arrow: { fontSize: 11, fontFamily: "NotoSansKR_400Regular", color: "#6b7872" },
   listWrap: {
-    borderTopWidth: 1, borderTopColor: "#f3f4f6",
+    borderTopWidth: 1, borderTopColor: "#f4f6f4",
     backgroundColor: "#fff",
     maxHeight: 240,
   },
-  item: { flexDirection: "row", alignItems: "center", paddingVertical: 13, paddingHorizontal: 16, borderBottomWidth: 1, borderColor: "#f9fafb" },
-  itemSel: { backgroundColor: "#f0fdf4" },
-  itemText: { fontSize: 14, color: "#374151", flex: 1 },
-  itemTextSel: { color: "#16a34a", fontWeight: "600" },
-  check: { fontSize: 14, color: "#16a34a", fontWeight: "700" },
+  item: { flexDirection: "row", alignItems: "center", paddingVertical: 12, paddingHorizontal: 16, borderBottomWidth: 1, borderColor: "#eef2ec" },
+  itemSel: { backgroundColor: "#eef1ee" },
+  itemText: { fontSize: 14, fontFamily: "NotoSansKR_400Regular", color: "#55605a", flex: 1 },
+  itemTextSel: { color: "#111715", fontFamily: "NotoSansKR_500Medium" },
+  check: { fontSize: 14, color: "#111715", fontFamily: "NotoSansKR_700Bold" },
 });
 
 // 삭제 확인 스타일
 const del = StyleSheet.create({
   backdrop: { flex: 1, backgroundColor: "rgba(0,0,0,0.5)", justifyContent: "center", alignItems: "center" },
-  box: { backgroundColor: "#fff", borderRadius: 14, padding: 24, width: 280, gap: 8 },
-  title: { fontSize: 16, fontWeight: "700", color: "#111827" },
-  body: { fontSize: 14, color: "#6b7280", lineHeight: 20 },
+  box: { backgroundColor: "#fff", borderRadius: 12, padding: 24, width: 280, gap: 8 },
+  title: { fontSize: 16, fontFamily: "NotoSansKR_700Bold", color: "#111715" },
+  body: { fontSize: 14, fontFamily: "NotoSansKR_400Regular", color: "#55605a", lineHeight: 20 },
   btnRow: { flexDirection: "row", gap: 10, marginTop: 8 },
-  cancelBtn: { flex: 1, paddingVertical: 10, borderRadius: 8, borderWidth: 1, borderColor: "#e5e7eb", alignItems: "center" },
-  cancelText: { fontSize: 14, color: "#374151" },
-  deleteBtn: { flex: 1, paddingVertical: 10, borderRadius: 8, backgroundColor: "#ef4444", alignItems: "center" },
-  deleteText: { fontSize: 14, color: "#fff", fontWeight: "700" },
+  cancelBtn: { flex: 1, paddingVertical: 10, borderRadius: 8, borderWidth: 1, borderColor: "#dde2de", alignItems: "center" },
+  cancelText: { fontSize: 14, fontFamily: "NotoSansKR_400Regular", color: "#55605a" },
+  deleteBtn: { flex: 1, paddingVertical: 10, borderRadius: 8, backgroundColor: "#a32116", alignItems: "center" },
+  deleteText: { fontSize: 14, color: "#fff", fontFamily: "NotoSansKR_700Bold" },
 });
 
 // 댓글 스타일
 const cm = StyleSheet.create({
   btn: { paddingVertical: 4, marginTop: 4 },
-  btnText: { fontSize: 12, color: "#6b7280" },
+  btnText: { fontSize: 12, fontFamily: "NotoSansKR_400Regular", color: "#55605a" },
   box: { marginTop: 6, gap: 4 },
-  empty: { fontSize: 12, color: "#9ca3af", fontStyle: "italic" },
-  row: { backgroundColor: "#f9fafb", borderRadius: 6, padding: 6 },
-  name: { fontSize: 11, fontWeight: "700", color: "#374151", marginBottom: 2 },
-  content: { fontSize: 12, color: "#374151" },
-  deleted: { fontSize: 12, color: "#9ca3af", fontStyle: "italic" },
+  empty: { fontSize: 12, fontFamily: "NotoSansKR_400Regular", color: "#6b7872", fontStyle: "italic" },
+  row: { backgroundColor: "#eef2ec", borderRadius: 6, padding: 6 },
+  name: { fontSize: 11, fontFamily: "NotoSansKR_700Bold", color: "#55605a", marginBottom: 2 },
+  content: { fontSize: 12, fontFamily: "NotoSansKR_400Regular", color: "#55605a" },
+  deleted: { fontSize: 12, fontFamily: "NotoSansKR_400Regular", color: "#6b7872", fontStyle: "italic" },
   inputRow: { flexDirection: "row", gap: 6, marginTop: 4 },
-  input: { flex: 1, borderWidth: 1, borderColor: "#e5e7eb", borderRadius: 6, paddingHorizontal: 8, paddingVertical: 5, fontSize: 12 },
-  sendBtn: { backgroundColor: "#16a34a", borderRadius: 6, paddingHorizontal: 10, justifyContent: "center" },
-  sendText: { color: "#fff", fontSize: 12, fontWeight: "600" },
+  input: { flex: 1, borderWidth: 1, borderColor: "#dde2de", borderRadius: 6, paddingHorizontal: 8, paddingVertical: 4, fontSize: 12, fontFamily: "NotoSansKR_400Regular" },
+  sendBtn: { backgroundColor: "#111715", borderRadius: 6, paddingHorizontal: 10, justifyContent: "center" },
+  sendText: { color: "#fff", fontSize: 12, fontFamily: "NotoSansKR_500Medium" },
 });
 
 // 폼 상수 & 스타일
@@ -831,23 +832,23 @@ const fm = StyleSheet.create({
     height: 220,
     marginHorizontal: GRID_PADDING,
     marginTop: GRID_PADDING,
-    borderRadius: 14,
-    backgroundColor: "#f9fafb",
+    borderRadius: 12,
+    backgroundColor: "#eef2ec",
     overflow: "hidden",
   },
   emptyMediaInner: {
     flex: 1,
-    borderRadius: 14,
+    borderRadius: 12,
     borderWidth: 2,
-    borderColor: "#d1d5db",
+    borderColor: "#cdd3cf",
     borderStyle: "dashed",
     alignItems: "center",
     justifyContent: "center",
     gap: 10,
   },
-  emptyMediaIcon: { fontSize: 44 },
-  emptyMediaLabel: { fontSize: 14, color: "#9ca3af", fontWeight: "500" },
-  uploadingText: { fontSize: 13, color: "#16a34a", marginTop: 8 },
+  emptyMediaIcon: { fontSize: 44, fontFamily: "NotoSansKR_400Regular" },
+  emptyMediaLabel: { fontSize: 14, color: "#6b7872", fontFamily: "NotoSansKR_500Medium" },
+  uploadingText: { fontSize: 13, fontFamily: "NotoSansKR_400Regular", color: "#111715", marginTop: 8 },
 
   // 그리드
   grid: { paddingHorizontal: GRID_PADDING, paddingTop: GRID_PADDING, gap: GRID_GAP },
@@ -855,40 +856,40 @@ const fm = StyleSheet.create({
   gridCell: {
     width: GRID_ITEM_SIZE, height: GRID_ITEM_SIZE,
     borderRadius: 10, overflow: "hidden",
-    backgroundColor: "#e5e7eb", position: "relative",
+    backgroundColor: "#dde2de", position: "relative",
   },
   cellImg: { width: GRID_ITEM_SIZE, height: GRID_ITEM_SIZE },
   // ADD 셀 — Pressable은 plain View로, dashed border는 내부 View에
   addCellInner: {
     flex: 1,
-    borderWidth: 2, borderColor: "#d1d5db", borderStyle: "dashed",
+    borderWidth: 2, borderColor: "#cdd3cf", borderStyle: "dashed",
     borderRadius: 10,
     alignItems: "center", justifyContent: "center",
   },
-  addCellPlus: { fontSize: 28, color: "#9ca3af", fontWeight: "300" },
+  addCellPlus: { fontSize: 28, color: "#6b7872", fontFamily: "NotoSansKR_400Regular" },
 
   removeX: {
     position: "absolute", top: 5, right: 5,
-    width: 22, height: 22, borderRadius: 11,
+    width: 22, height: 22, borderRadius: 12,
     backgroundColor: "rgba(0,0,0,0.6)",
     alignItems: "center", justifyContent: "center", zIndex: 10,
   },
-  removeXText: { color: "#fff", fontSize: 10, fontWeight: "700" },
+  removeXText: { color: "#fff", fontSize: 11, fontFamily: "NotoSansKR_700Bold" },
   orderRow: {
     position: "absolute", bottom: 4, left: 0, right: 0,
     flexDirection: "row", justifyContent: "center", gap: 4, zIndex: 10,
   },
-  orderBtn: { backgroundColor: "rgba(0,0,0,0.55)", borderRadius: 4, paddingHorizontal: 7, paddingVertical: 2 },
-  orderText: { color: "#fff", fontSize: 11, fontWeight: "700" },
+  orderBtn: { backgroundColor: "rgba(0,0,0,0.55)", borderRadius: 4, paddingHorizontal: 8, paddingVertical: 2 },
+  orderText: { color: "#fff", fontSize: 11, fontFamily: "NotoSansKR_700Bold" },
 
   // 카테고리 세그먼트
   segmentWrap: {
     flexDirection: "row",
     marginHorizontal: GRID_PADDING,
-    marginTop: 14,
-    backgroundColor: "#f3f4f6",
+    marginTop: 16,
+    backgroundColor: "#f4f6f4",
     borderRadius: 10,
-    padding: 3,
+    padding: 4,
     gap: 2,
   },
   segmentBtn: {
@@ -896,75 +897,75 @@ const fm = StyleSheet.create({
     borderRadius: 8, alignItems: "center",
   },
   segmentBtnActive: { backgroundColor: "#fff", shadowColor: "#000", shadowOpacity: 0.08, shadowRadius: 4, elevation: 2 },
-  segmentText: { fontSize: 13, fontWeight: "600", color: "#9ca3af" },
-  segmentTextActive: { color: "#111827" },
+  segmentText: { fontSize: 13, fontFamily: "NotoSansKR_500Medium", color: "#6b7872" },
+  segmentTextActive: { color: "#111715" },
 
   // 내용
   contentInput: {
-    minHeight: 140, fontSize: 15, color: "#111827",
+    minHeight: 140, fontSize: 15, fontFamily: "NotoSansKR_400Regular", color: "#111715",
     textAlignVertical: "top", lineHeight: 22,
-    borderWidth: 1, borderColor: "#e5e7eb", borderRadius: 12,
-    padding: 14, backgroundColor: "#fafafa",
-    margin: GRID_PADDING, marginTop: 14,
+    borderWidth: 1, borderColor: "#dde2de", borderRadius: 12,
+    padding: 16, backgroundColor: "#eef2ec",
+    margin: GRID_PADDING, marginTop: 16,
   },
   customerSection: {
     marginHorizontal: GRID_PADDING, marginBottom: 4,
-    borderWidth: 1, borderColor: "#e5e7eb", borderRadius: 10, overflow: "hidden",
+    borderWidth: 1, borderColor: "#dde2de", borderRadius: 10, overflow: "hidden",
   },
 
   btnRow: { flexDirection: "row", gap: 10, margin: GRID_PADDING, marginTop: 8 },
-  confirmBtn: { flex: 1, paddingVertical: 14, borderRadius: 12, backgroundColor: "#16a34a", alignItems: "center" },
-  confirmText: { color: "#fff", fontSize: 15, fontWeight: "700" },
-  cancelBtn: { flex: 1, paddingVertical: 14, borderRadius: 12, borderWidth: 1, borderColor: "#e5e7eb", alignItems: "center" },
-  cancelBtnText: { fontSize: 15, color: "#374151" },
+  confirmBtn: { flex: 1, paddingVertical: 16, borderRadius: 12, backgroundColor: "#111715", alignItems: "center" },
+  confirmText: { color: "#fff", fontSize: 15, fontFamily: "NotoSansKR_700Bold" },
+  cancelBtn: { flex: 1, paddingVertical: 16, borderRadius: 12, borderWidth: 1, borderColor: "#dde2de", alignItems: "center" },
+  cancelBtnText: { fontSize: 15, fontFamily: "NotoSansKR_400Regular", color: "#55605a" },
 });
 
 // 메인 스타일
 const s = StyleSheet.create({
-  container: { flex: 1, backgroundColor: "#f3f4f6" },
-  card: { marginHorizontal: 16, marginTop: 12, backgroundColor: "#fff", borderRadius: 14, overflow: "hidden", elevation: 2 },
+  container: { flex: 1, backgroundColor: "#f4f6f4" },
+  card: { marginHorizontal: 16, marginTop: 12, backgroundColor: "#fff", borderRadius: 12, overflow: "hidden", elevation: 2 },
   cardInner: { flexDirection: "row", minHeight: CARD_H },
-  mediaCol: { width: MEDIA_W, backgroundColor: "#1a1a1a", position: "relative" },
-  mediaColEmpty: { backgroundColor: "#f9fafb", alignItems: "center", justifyContent: "center" },
+  mediaCol: { width: MEDIA_W, backgroundColor: "#111715", position: "relative" },
+  mediaColEmpty: { backgroundColor: "#eef2ec", alignItems: "center", justifyContent: "center" },
   mediaNav: { position: "absolute", bottom: 0, left: 0, right: 0, flexDirection: "row", alignItems: "center", justifyContent: "space-between", backgroundColor: "rgba(0,0,0,0.45)", paddingHorizontal: 6, paddingVertical: 4 },
   navBtn: { padding: 4 },
-  navText: { color: "#fff", fontSize: 13 },
-  navCount: { color: "#fff", fontSize: 11 },
+  navText: { color: "#fff", fontSize: 13, fontFamily: "NotoSansKR_400Regular" },
+  navCount: { color: "#fff", fontSize: 11, fontFamily: "NotoSansKR_400Regular" },
   noMediaBox: { alignItems: "center", gap: 6 },
-  noMediaIcon: { fontSize: 32 },
-  noMediaLabel: { fontSize: 12, color: "#9ca3af" },
+  noMediaIcon: { fontSize: 32, fontFamily: "NotoSansKR_400Regular" },
+  noMediaLabel: { fontSize: 12, fontFamily: "NotoSansKR_400Regular", color: "#6b7872" },
   infoCol: { flex: 1, padding: 12, justifyContent: "space-between" },
   badgeRow: { flexDirection: "row", gap: 6, marginBottom: 6 },
-  badge: { paddingHorizontal: 7, paddingVertical: 2, borderRadius: 20 },
-  badgePromo: { backgroundColor: "#dbeafe" },
-  badgePost: { backgroundColor: "#f3f4f6" },
-  badgeFeedback: { backgroundColor: "#fef3c7" },
-  badgePublic: { paddingHorizontal: 7, paddingVertical: 2, borderRadius: 20, backgroundColor: "#dcfce7" },
-  badgeText: { fontSize: 10, fontWeight: "700", color: "#374151" },
-  postContent: { fontSize: 12, color: "#6b7280", lineHeight: 17, flex: 1 },
-  customerLabel: { fontSize: 12, color: "#374151", marginTop: 4 },
+  badge: { paddingHorizontal: 8, paddingVertical: 2, borderRadius: 10 },
+  badgePromo: { backgroundColor: "#eef1ee" },
+  badgePost: { backgroundColor: "#f4f6f4" },
+  badgeFeedback: { backgroundColor: "#ffefd9" },
+  badgePublic: { paddingHorizontal: 8, paddingVertical: 2, borderRadius: 10, backgroundColor: "#eef1ee" },
+  badgeText: { fontSize: 11, fontFamily: "NotoSansKR_700Bold", color: "#55605a" },
+  postContent: { fontSize: 12, fontFamily: "NotoSansKR_400Regular", color: "#55605a", lineHeight: 17, flex: 1 },
+  customerLabel: { fontSize: 12, fontFamily: "NotoSansKR_400Regular", color: "#55605a", marginTop: 4 },
   cardFooter: { marginTop: 6 },
-  dateText: { fontSize: 11, color: "#9ca3af", marginBottom: 4 },
+  dateText: { fontSize: 11, fontFamily: "NotoSansKR_400Regular", color: "#6b7872", marginBottom: 4 },
   actionRow: { flexDirection: "row", gap: 6 },
-  editBtn: { flex: 1, paddingVertical: 6, borderRadius: 6, borderWidth: 1, borderColor: "#e5e7eb", alignItems: "center" },
-  editText: { fontSize: 12, color: "#374151" },
-  deleteBtn: { flex: 1, paddingVertical: 6, borderRadius: 6, backgroundColor: "#fef2f2", alignItems: "center" },
-  deleteText: { fontSize: 12, color: "#ef4444", fontWeight: "600" },
+  editBtn: { flex: 1, paddingVertical: 6, borderRadius: 6, borderWidth: 1, borderColor: "#dde2de", alignItems: "center" },
+  editText: { fontSize: 12, fontFamily: "NotoSansKR_400Regular", color: "#55605a" },
+  deleteBtn: { flex: 1, paddingVertical: 6, borderRadius: 6, backgroundColor: "#fde8e6", alignItems: "center" },
+  deleteText: { fontSize: 12, color: "#a32116", fontFamily: "NotoSansKR_500Medium" },
   emptyContainer: { flex: 1 },
   emptyBox: { paddingTop: 100, alignItems: "center", gap: 10 },
-  emptyIcon: { fontSize: 40 },
-  emptyText: { fontSize: 15, color: "#9ca3af" },
-  fab: { position: "absolute", bottom: 28, right: 20, width: 52, height: 52, borderRadius: 26, backgroundColor: "#16a34a", alignItems: "center", justifyContent: "center", elevation: 6 },
-  fabText: { fontSize: 26, color: "#fff", lineHeight: 30 },
+  emptyIcon: { fontSize: 40, fontFamily: "NotoSansKR_400Regular" },
+  emptyText: { fontSize: 15, fontFamily: "NotoSansKR_400Regular", color: "#6b7872" },
+  fab: { position: "absolute", bottom: 28, right: 20, width: 52, height: 52, borderRadius: 26, backgroundColor: "#111715", alignItems: "center", justifyContent: "center", elevation: 6 },
+  fabText: { fontSize: 24, fontFamily: "NotoSansKR_400Regular", color: "#fff", lineHeight: 30 },
   backdrop: { flex: 1, backgroundColor: "rgba(0,0,0,0.5)", justifyContent: "flex-end" },
   typeSheet: { backgroundColor: "#fff", borderTopLeftRadius: 20, borderTopRightRadius: 20, padding: 24, paddingBottom: 40 },
-  typeSheetTitle: { fontSize: 17, fontWeight: "700", textAlign: "center", marginBottom: 20 },
+  typeSheetTitle: { fontSize: 16, fontFamily: "NotoSansKR_700Bold", textAlign: "center", marginBottom: 20 },
   typeCards: { flexDirection: "row", gap: 12 },
-  typeCard: { flex: 1, alignItems: "center", padding: 16, borderRadius: 12, borderWidth: 1, borderColor: "#e5e7eb", gap: 4 },
-  typeCardIcon: { fontSize: 28 },
-  typeCardLabel: { fontSize: 14, fontWeight: "700", color: "#111827" },
-  typeCardSub: { fontSize: 11, color: "#9ca3af", textAlign: "center" },
+  typeCard: { flex: 1, alignItems: "center", padding: 16, borderRadius: 12, borderWidth: 1, borderColor: "#dde2de", gap: 4 },
+  typeCardIcon: { fontSize: 28, fontFamily: "NotoSansKR_400Regular" },
+  typeCardLabel: { fontSize: 14, fontFamily: "NotoSansKR_700Bold", color: "#111715" },
+  typeCardSub: { fontSize: 11, fontFamily: "NotoSansKR_400Regular", color: "#6b7872", textAlign: "center" },
   modal: { flex: 1, backgroundColor: "#fff" },
-  modalHeader: { paddingHorizontal: 16, paddingVertical: 14, borderBottomWidth: 1, borderColor: "#e5e7eb" },
-  modalTitle: { fontSize: 16, fontWeight: "700", textAlign: "center" },
+  modalHeader: { paddingHorizontal: 16, paddingVertical: 16, borderBottomWidth: 1, borderColor: "#dde2de" },
+  modalTitle: { fontSize: 16, fontFamily: "NotoSansKR_700Bold", textAlign: "center" },
 });

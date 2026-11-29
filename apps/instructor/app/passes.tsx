@@ -4,6 +4,7 @@
  * - 고객 수강권 현황 조회 및 서비스 횟수 추가
  */
 import { useCallback, useEffect, useState } from "react";
+import { PassBar } from "@/components/PassBar";
 import { View, Text, ScrollView, Pressable, Modal, TextInput, StyleSheet, ActivityIndicator, Switch } from "react-native";
 import { appAlert } from "@/lib/alert";
 import { useRouter } from "expo-router";
@@ -12,7 +13,7 @@ import { apiFetch } from "@/lib/api";
 import type { PassTypeRead, CustomerPassRead } from "@/types/api";
 
 const PASS_STATUS_COLOR: Record<string, string> = {
-  ACTIVE: "#16a34a", COMPLETED: "#6b7280", EXPIRED: "#f97316", CANCELLED: "#ef4444",
+  ACTIVE: "#111715", COMPLETED: "#55605a", EXPIRED: "#8a4200", CANCELLED: "#a32116",
 };
 const PASS_STATUS_LABEL: Record<string, string> = {
   ACTIVE: "진행중", COMPLETED: "완료", EXPIRED: "만료", CANCELLED: "취소",
@@ -88,7 +89,7 @@ function PassTypeFormModal({
 
   return (
     <Modal visible={visible} animationType="slide" presentationStyle="pageSheet">
-      <View style={{ flex: 1, backgroundColor: "#f9fafb" }}>
+      <View style={{ flex: 1, backgroundColor: "#eef2ec" }}>
         <View style={fm.header}>
           <Pressable onPress={onClose} style={fm.cancelBtn}>
             <Text style={fm.cancelTxt}>취소</Text>
@@ -110,7 +111,7 @@ function PassTypeFormModal({
               value={name}
               onChangeText={setName}
               placeholder="예: Short권"
-              placeholderTextColor="#9ca3af"
+              placeholderTextColor="#6b7872"
             />
           </Field>
           <View style={{ flexDirection: "row", gap: 12 }}>
@@ -122,7 +123,7 @@ function PassTypeFormModal({
                   onChangeText={setDurationHours}
                   keyboardType="number-pad"
                   placeholder="1"
-                  placeholderTextColor="#9ca3af"
+                  placeholderTextColor="#6b7872"
                 />
               </Field>
             </View>
@@ -134,7 +135,7 @@ function PassTypeFormModal({
                   onChangeText={setSessionCount}
                   keyboardType="number-pad"
                   placeholder="30"
-                  placeholderTextColor="#9ca3af"
+                  placeholderTextColor="#6b7872"
                 />
               </Field>
             </View>
@@ -146,7 +147,7 @@ function PassTypeFormModal({
               onChangeText={setPrice}
               keyboardType="number-pad"
               placeholder="미입력 시 미설정"
-              placeholderTextColor="#9ca3af"
+              placeholderTextColor="#6b7872"
             />
           </Field>
           <Field label="설명 (선택)">
@@ -156,7 +157,7 @@ function PassTypeFormModal({
               onChangeText={setDescription}
               multiline
               placeholder="수강권 설명..."
-              placeholderTextColor="#9ca3af"
+              placeholderTextColor="#6b7872"
             />
           </Field>
           {isEdit && (
@@ -165,7 +166,7 @@ function PassTypeFormModal({
               <Switch
                 value={isActive}
                 onValueChange={setIsActive}
-                trackColor={{ true: "#16a34a" }}
+                trackColor={{ true: "#111715" }}
               />
             </View>
           )}
@@ -226,7 +227,7 @@ function AddSessionsModal({
 
   return (
     <Modal visible={visible} animationType="slide" presentationStyle="pageSheet">
-      <View style={{ flex: 1, backgroundColor: "#f9fafb" }}>
+      <View style={{ flex: 1, backgroundColor: "#eef2ec" }}>
         <View style={fm.header}>
           <Pressable onPress={() => { reset(); onClose(); }}>
             <Text style={fm.cancelTxt}>취소</Text>
@@ -240,7 +241,7 @@ function AddSessionsModal({
           {cp && (
             <View style={am.selectedBadge}>
               <Text style={am.selectedTxt}>{cp.customer_name} · {cp.pass_name}</Text>
-              <Text style={{ fontSize: 12, color: "#6b7280", marginTop: 2 }}>
+              <Text style={{ fontSize: 12, fontFamily: "NotoSansKR_400Regular", color: "#55605a", marginTop: 2 }}>
                 현재 {cp.sessions_used}/{cp.sessions_total}회 · 남은 {cp.sessions_remaining}회
               </Text>
             </View>
@@ -252,7 +253,7 @@ function AddSessionsModal({
               onChangeText={setSessions}
               keyboardType="number-pad"
               placeholder="1"
-              placeholderTextColor="#9ca3af"
+              placeholderTextColor="#6b7872"
             />
           </Field>
           <Field label="메모 (선택)">
@@ -262,7 +263,7 @@ function AddSessionsModal({
               onChangeText={setNote}
               multiline
               placeholder="서비스 사유 등..."
-              placeholderTextColor="#9ca3af"
+              placeholderTextColor="#6b7872"
             />
           </Field>
         </ScrollView>
@@ -351,7 +352,7 @@ export default function InstructorPassesScreen() {
   const pastPasses = customerPasses.filter((p) => p.status !== "ACTIVE");
 
   return (
-    <View style={{ flex: 1, backgroundColor: "#f3f4f6" }}>
+    <View style={{ flex: 1, backgroundColor: "#f4f6f4" }}>
       {/* 헤더 */}
       <View style={s.header}>
         <Pressable onPress={() => router.canGoBack() ? router.back() : router.replace("/(tabs)")} style={s.backBtn}>
@@ -363,7 +364,7 @@ export default function InstructorPassesScreen() {
 
       {loading ? (
         <View style={s.center}>
-          <ActivityIndicator size="large" color="#16a34a" />
+          <ActivityIndicator size="large" color="#111715" />
         </View>
       ) : (
         <ScrollView contentContainerStyle={{ paddingBottom: 40 }}>
@@ -485,12 +486,8 @@ function CustomerPassCard({
   onAddSessions?: () => void;
   onCancel?: () => void;
 }) {
-  const sc = PASS_STATUS_COLOR[cp.status] ?? "#9ca3af";
+  const sc = PASS_STATUS_COLOR[cp.status] ?? "#6b7872";
   const sl = PASS_STATUS_LABEL[cp.status] ?? cp.status;
-  const pct =
-    cp.sessions_total > 0
-      ? Math.min((cp.sessions_used / cp.sessions_total) * 100, 100)
-      : 0;
 
   return (
     <View style={[cp_s.card, cp.status !== "ACTIVE" && cp_s.dim]}>
@@ -507,9 +504,7 @@ function CustomerPassCard({
 
       {/* 진도 */}
       <View style={cp_s.progressWrap}>
-        <View style={cp_s.track}>
-          <View style={[cp_s.fill, { width: `${pct}%` }]} />
-        </View>
+        <PassBar total={cp.sessions_total} used={cp.sessions_used} size="sm" />
         <Text style={cp_s.progressTxt}>
           {cp.sessions_used} / {cp.sessions_total}회 · 남은 {cp.sessions_remaining}회
         </Text>
@@ -539,24 +534,24 @@ const s = StyleSheet.create({
   header: {
     flexDirection: "row", alignItems: "center", justifyContent: "space-between",
     paddingHorizontal: 16, paddingTop: 56, paddingBottom: 16,
-    backgroundColor: "#fff", borderBottomWidth: 1, borderBottomColor: "#f3f4f6",
+    backgroundColor: "#fff", borderBottomWidth: 1, borderBottomColor: "#f4f6f4",
   },
   backBtn: { padding: 4 },
-  backTxt: { fontSize: 15, color: "#16a34a", fontWeight: "600" },
-  headerTitle: { fontSize: 18, fontWeight: "700", color: "#111" },
+  backTxt: { fontSize: 15, color: "#111715", fontFamily: "NotoSansKR_500Medium" },
+  headerTitle: { fontSize: 18, fontFamily: "NotoSansKR_700Bold", color: "#111715" },
   center: { flex: 1, alignItems: "center", justifyContent: "center" },
   sectionHeader: {
     flexDirection: "row", alignItems: "center", justifyContent: "space-between",
     paddingHorizontal: 16, paddingTop: 20, paddingBottom: 8,
   },
-  sectionTitle: { fontSize: 16, fontWeight: "700", color: "#111" },
+  sectionTitle: { fontSize: 16, fontFamily: "NotoSansKR_700Bold", color: "#111715" },
   addBtn: {
-    backgroundColor: "#16a34a", paddingHorizontal: 14, paddingVertical: 7,
-    borderRadius: 20,
+    backgroundColor: "#111715", paddingHorizontal: 16, paddingVertical: 8,
+    borderRadius: 10,
   },
-  addBtnTxt: { color: "#fff", fontSize: 13, fontWeight: "700" },
+  addBtnTxt: { color: "#fff", fontSize: 13, fontFamily: "NotoSansKR_700Bold" },
   subSection: {
-    fontSize: 12, fontWeight: "700", color: "#9ca3af",
+    fontSize: 12, fontFamily: "NotoSansKR_700Bold", color: "#6b7872",
     paddingHorizontal: 16, paddingTop: 8, paddingBottom: 4,
     textTransform: "uppercase", letterSpacing: 0.5,
   },
@@ -564,92 +559,92 @@ const s = StyleSheet.create({
     marginHorizontal: 16, padding: 20, backgroundColor: "#fff",
     borderRadius: 12, alignItems: "center",
   },
-  emptyTxt: { color: "#9ca3af", fontSize: 14 },
+  emptyTxt: { color: "#6b7872", fontSize: 14, fontFamily: "NotoSansKR_400Regular" },
 
   // Pass Type Card
   typeCard: {
     backgroundColor: "#fff", marginHorizontal: 16, marginBottom: 8,
-    borderRadius: 12, padding: 14,
+    borderRadius: 12, padding: 16,
   },
   typeCardDim: { opacity: 0.65 },
   typeTop: { flexDirection: "row", gap: 10 },
-  typeName: { fontSize: 16, fontWeight: "700", color: "#111" },
-  typeMeta: { fontSize: 12, color: "#6b7280", marginTop: 3 },
-  typeDesc: { fontSize: 12, color: "#374151", marginTop: 4 },
+  typeName: { fontSize: 16, fontFamily: "NotoSansKR_700Bold", color: "#111715" },
+  typeMeta: { fontSize: 12, fontFamily: "NotoSansKR_400Regular", color: "#55605a", marginTop: 4 },
+  typeDesc: { fontSize: 12, fontFamily: "NotoSansKR_400Regular", color: "#55605a", marginTop: 4 },
   inactiveBadge: {
-    backgroundColor: "#f3f4f6", paddingHorizontal: 7, paddingVertical: 2, borderRadius: 10,
+    backgroundColor: "#f4f6f4", paddingHorizontal: 8, paddingVertical: 2, borderRadius: 10,
   },
-  inactiveTxt: { fontSize: 10, color: "#9ca3af", fontWeight: "600" },
+  inactiveTxt: { fontSize: 11, color: "#6b7872", fontFamily: "NotoSansKR_500Medium" },
   typeBtns: { gap: 6 },
   editBtn: {
-    paddingHorizontal: 12, paddingVertical: 7, borderRadius: 8,
-    borderWidth: 1, borderColor: "#e5e7eb", alignItems: "center",
+    paddingHorizontal: 12, paddingVertical: 8, borderRadius: 8,
+    borderWidth: 1, borderColor: "#dde2de", alignItems: "center",
   },
-  editTxt: { fontSize: 12, color: "#374151", fontWeight: "600" },
+  editTxt: { fontSize: 12, color: "#55605a", fontFamily: "NotoSansKR_500Medium" },
   deleteBtn: {
-    paddingHorizontal: 12, paddingVertical: 7, borderRadius: 8,
-    backgroundColor: "#fee2e2", alignItems: "center",
+    paddingHorizontal: 12, paddingVertical: 8, borderRadius: 8,
+    backgroundColor: "#fde8e6", alignItems: "center",
   },
-  deleteTxt: { fontSize: 12, color: "#ef4444", fontWeight: "600" },
+  deleteTxt: { fontSize: 12, color: "#a32116", fontFamily: "NotoSansKR_500Medium" },
 });
 
 const cp_s = StyleSheet.create({
   card: {
     backgroundColor: "#fff", marginHorizontal: 16, marginBottom: 8,
-    borderRadius: 12, padding: 14,
+    borderRadius: 12, padding: 16,
   },
   dim: { opacity: 0.6 },
   top: { flexDirection: "row", alignItems: "flex-start", marginBottom: 10 },
-  customerName: { fontSize: 15, fontWeight: "700", color: "#111" },
-  passName: { fontSize: 13, color: "#16a34a", fontWeight: "600", marginTop: 1 },
-  meta: { fontSize: 12, color: "#9ca3af", marginTop: 2 },
-  statusPill: { paddingHorizontal: 10, paddingVertical: 4, borderRadius: 20 },
-  statusTxt: { fontSize: 12, fontWeight: "700" },
+  customerName: { fontSize: 15, fontFamily: "NotoSansKR_700Bold", color: "#111715" },
+  passName: { fontSize: 13, color: "#111715", fontFamily: "NotoSansKR_500Medium", marginTop: 1 },
+  meta: { fontSize: 12, fontFamily: "NotoSansKR_400Regular", color: "#6b7872", marginTop: 2 },
+  statusPill: { paddingHorizontal: 10, paddingVertical: 4, borderRadius: 10 },
+  statusTxt: { fontSize: 12, fontFamily: "NotoSansKR_700Bold" },
   progressWrap: { gap: 4, marginBottom: 10 },
-  track: { height: 6, backgroundColor: "#f3f4f6", borderRadius: 3, overflow: "hidden" },
-  fill: { height: "100%", backgroundColor: "#16a34a", borderRadius: 3 },
-  progressTxt: { fontSize: 11, color: "#6b7280", textAlign: "right" },
+  track: { height: 6, backgroundColor: "#f4f6f4", borderRadius: 3, overflow: "hidden" },
+  fill: { height: "100%", backgroundColor: "#111715", borderRadius: 3 },
+  progressTxt: { fontSize: 11, fontFamily: "NotoSansKR_400Regular", color: "#55605a", textAlign: "right" },
   actions: { flexDirection: "row", gap: 8 },
   useBtn: {
-    flex: 1, backgroundColor: "#16a34a", paddingVertical: 9,
+    flex: 1, backgroundColor: "#111715", paddingVertical: 8,
     borderRadius: 8, alignItems: "center",
   },
-  useTxt: { color: "#fff", fontSize: 13, fontWeight: "700" },
+  useTxt: { color: "#fff", fontSize: 13, fontFamily: "NotoSansKR_700Bold" },
   cancelBtn: {
-    paddingHorizontal: 14, paddingVertical: 9, borderRadius: 8,
-    backgroundColor: "#f3f4f6", alignItems: "center",
+    paddingHorizontal: 16, paddingVertical: 8, borderRadius: 8,
+    backgroundColor: "#f4f6f4", alignItems: "center",
   },
-  cancelTxt: { color: "#6b7280", fontSize: 13, fontWeight: "600" },
+  cancelTxt: { color: "#55605a", fontSize: 13, fontFamily: "NotoSansKR_500Medium" },
 });
 
 const fm = StyleSheet.create({
   header: {
     flexDirection: "row", justifyContent: "space-between", alignItems: "center",
-    paddingHorizontal: 16, paddingTop: 20, paddingBottom: 14,
-    backgroundColor: "#fff", borderBottomWidth: 1, borderBottomColor: "#f3f4f6",
+    paddingHorizontal: 16, paddingTop: 20, paddingBottom: 16,
+    backgroundColor: "#fff", borderBottomWidth: 1, borderBottomColor: "#f4f6f4",
   },
-  title: { fontSize: 17, fontWeight: "700", color: "#111" },
+  title: { fontSize: 16, fontFamily: "NotoSansKR_700Bold", color: "#111715" },
   cancelBtn: { padding: 4 },
-  cancelTxt: { fontSize: 15, color: "#6b7280" },
+  cancelTxt: { fontSize: 15, fontFamily: "NotoSansKR_400Regular", color: "#55605a" },
   saveBtn: { padding: 4 },
-  saveTxt: { fontSize: 15, color: "#16a34a", fontWeight: "700" },
-  label: { fontSize: 13, fontWeight: "600", color: "#374151" },
+  saveTxt: { fontSize: 15, color: "#111715", fontFamily: "NotoSansKR_700Bold" },
+  label: { fontSize: 13, fontFamily: "NotoSansKR_500Medium", color: "#55605a" },
   input: {
-    backgroundColor: "#fff", borderWidth: 1, borderColor: "#e5e7eb",
-    borderRadius: 10, padding: 12, fontSize: 15, color: "#111",
+    backgroundColor: "#fff", borderWidth: 1, borderColor: "#dde2de",
+    borderRadius: 10, padding: 12, fontSize: 15, fontFamily: "NotoSansKR_400Regular", color: "#111715",
   },
   switchRow: {
     flexDirection: "row", justifyContent: "space-between",
     alignItems: "center", backgroundColor: "#fff",
-    borderRadius: 10, padding: 14,
+    borderRadius: 10, padding: 16,
   },
-  switchLabel: { fontSize: 15, color: "#111" },
+  switchLabel: { fontSize: 15, fontFamily: "NotoSansKR_400Regular", color: "#111715" },
 });
 
 const am = StyleSheet.create({
   selectedBadge: {
-    backgroundColor: "#f0fdf4", borderRadius: 8, padding: 10,
+    backgroundColor: "#eef1ee", borderRadius: 8, padding: 10,
     marginBottom: 8,
   },
-  selectedTxt: { fontSize: 14, fontWeight: "600", color: "#16a34a" },
+  selectedTxt: { fontSize: 14, fontFamily: "NotoSansKR_500Medium", color: "#111715" },
 });

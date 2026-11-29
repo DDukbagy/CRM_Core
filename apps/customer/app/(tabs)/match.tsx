@@ -1,5 +1,6 @@
 // 강사 찾기 탭: 단계별 매칭, 강사 목록, 상세 프로필에서 문의하기
 import { useCallback, useRef, useState } from "react";
+import { Ionicons } from "@expo/vector-icons";
 import { View, Text, ScrollView, Pressable, TextInput, ActivityIndicator, Modal, StyleSheet } from "react-native";
 import { appAlert } from "@/lib/alert";
 import { useFocusEffect, useRouter } from "expo-router";
@@ -9,12 +10,12 @@ import type { InstructorPublicRead, UserRead } from "@/types/api";
 const NAMED_FEE = 5_000;
 
 const PURPOSES = [
-  { label: "스윙 교정",    emoji: "🏌️", specialty: "스윙 교정" },
-  { label: "비거리 향상",  emoji: "💪", specialty: "비거리 향상" },
-  { label: "퍼팅 & 숏게임", emoji: "⛳", specialty: "퍼팅" },
-  { label: "초보자 입문",  emoji: "🌱", specialty: "초보자 맞춤" },
-  { label: "코스 전략",    emoji: "🗺️", specialty: "코스 매니지먼트" },
-  { label: "멘탈 관리",    emoji: "🧠", specialty: "멘탈 코칭" },
+  { label: "스윙 교정",    emoji: "golf-outline", specialty: "스윙 교정" },
+  { label: "비거리 향상",  emoji: "trending-up-outline", specialty: "비거리 향상" },
+  { label: "퍼팅 & 숏게임", emoji: "flag-outline", specialty: "퍼팅" },
+  { label: "초보자 입문",  emoji: "leaf-outline", specialty: "초보자 맞춤" },
+  { label: "코스 전략",    emoji: "map-outline", specialty: "코스 매니지먼트" },
+  { label: "멘탈 관리",    emoji: "bulb-outline", specialty: "멘탈 코칭" },
 ];
 
 const LOCATIONS = ["서울", "경기", "인천", "부산", "대구", "대전", "광주", "기타"];
@@ -99,7 +100,7 @@ export default function MatchScreen() {
   if (loading) return <View style={s.center}><ActivityIndicator size="large" /></View>;
 
   return (
-    <View style={{ flex: 1, backgroundColor: "#f9fafb" }}>
+    <View style={{ flex: 1, backgroundColor: "#eef2ec" }}>
 
       {/* 탭 전환 */}
       <View style={s.tabBar}>
@@ -179,7 +180,7 @@ function WizardFlow({
         <View style={wz.purposeGrid}>
           {PURPOSES.map(p => (
             <Pressable key={p.label} style={wz.purposeCard} onPress={() => onSelectPurpose(p)}>
-              <Text style={wz.purposeEmoji}>{p.emoji}</Text>
+              <Ionicons name={p.emoji as any} color="#55605a" style={wz.purposeEmoji} />
               <Text style={wz.purposeLabel}>{p.label}</Text>
             </Pressable>
           ))}
@@ -199,7 +200,7 @@ function WizardFlow({
         <Text style={wz.title}>어디서 레슨을 받고{"\n"}싶으신가요?</Text>
         {purpose && (
           <View style={wz.selectedChip}>
-            <Text style={wz.selectedChipTxt}>{purpose.emoji} {purpose.label}</Text>
+            <Text style={wz.selectedChipTxt}>{purpose.label}</Text>
           </View>
         )}
         <View style={wz.locationGrid}>
@@ -229,7 +230,7 @@ function WizardFlow({
         </Pressable>
         <View style={wz.filterSummary}>
           {purpose && <View style={wz.filterChip}><Text style={wz.filterChipTxt}>{purpose.label}</Text></View>}
-          {location && <View style={wz.filterChip}><Text style={wz.filterChipTxt}>📍 {location}</Text></View>}
+          {location && <View style={wz.filterChip}><Text style={wz.filterChipTxt}>{location}</Text></View>}
         </View>
         <Pressable onPress={onReset}>
           <Text style={wz.resetTxt}>초기화</Text>
@@ -244,7 +245,7 @@ function WizardFlow({
 
       {results.length === 0 ? (
         <View style={wz.emptyBox}>
-          <Text style={wz.emptyEmoji}>🔍</Text>
+          <Ionicons name="search-outline" color="#6b7872" style={wz.emptyEmoji} />
           <Text style={wz.emptyTitle}>조건에 맞는 강사가 없어요</Text>
           <Text style={wz.emptySub}>다른 지역이나 목적으로 다시 찾아보세요</Text>
           <Pressable style={wz.emptyBtn} onPress={onReset}>
@@ -279,13 +280,13 @@ function SearchTab({
   return (
     <ScrollView showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
       <View style={se.searchBox}>
-        <Text style={se.searchIcon}>🔍</Text>
+        <Ionicons name="search-outline" color="#6b7872" style={se.searchIcon} />
         <TextInput
           style={se.searchInput}
           value={searchText}
           onChangeText={onSearchChange}
           placeholder="강사 이름으로 검색"
-          placeholderTextColor="#9ca3af"
+          placeholderTextColor="#6b7872"
           returnKeyType="search"
         />
         {searchText.length > 0 && (
@@ -348,7 +349,7 @@ function InstructorCard({
           </View>
           <Text style={c.username}>@{instructor.username}</Text>
           {instructor.location && (
-            <Text style={c.location}>📍 {instructor.location}</Text>
+            <Text style={c.location}>{instructor.location}</Text>
           )}
         </View>
       </View>
@@ -424,7 +425,7 @@ function ProfileModal({
             </View>
             <Text style={m.instrName}>{instructor.display_name}</Text>
             <Text style={m.instrSub}>@{instructor.username}</Text>
-            {instructor.location && <Text style={m.instrSub}>📍 {instructor.location}</Text>}
+            {instructor.location && <Text style={m.instrSub}>{instructor.location}</Text>}
             {isCurrentInstructor && (
               <View style={[c.currentBadge, { marginTop: 8 }]}><Text style={c.currentBadgeTxt}>담당 강사</Text></View>
             )}
@@ -473,163 +474,163 @@ function ProfileRow({ label, value }: { label: string; value: string }) {
 }
 
 const pf = StyleSheet.create({
-  section:      { marginHorizontal: 20, marginTop: 16, backgroundColor: "#fff", borderRadius: 14, padding: 16, borderWidth: 1, borderColor: "#f3f4f6" },
-  sectionTitle: { fontSize: 13, fontWeight: "700", color: "#6b7280", marginBottom: 10 },
+  section:      { marginHorizontal: 20, marginTop: 16, backgroundColor: "#fff", borderRadius: 12, padding: 16, borderWidth: 1, borderColor: "#f4f6f4" },
+  sectionTitle: { fontSize: 13, fontFamily: "NotoSansKR_700Bold", color: "#55605a", marginBottom: 10 },
   row:          { flexDirection: "row", justifyContent: "space-between", paddingVertical: 6 },
-  rowLabel:     { fontSize: 14, color: "#6b7280" },
-  rowValue:     { fontSize: 14, color: "#111", fontWeight: "600", flexShrink: 1, textAlign: "right", marginLeft: 12 },
-  bio:          { fontSize: 14, color: "#374151", lineHeight: 21 },
-  footer:       { padding: 16, paddingBottom: 28, borderTopWidth: 1, borderTopColor: "#f3f4f6", backgroundColor: "#fff" },
-  inquireBtn:   { backgroundColor: "#16a34a", borderRadius: 14, paddingVertical: 16, alignItems: "center" },
-  inquireTxt:   { color: "#fff", fontSize: 16, fontWeight: "700" },
+  rowLabel:     { fontSize: 14, fontFamily: "NotoSansKR_400Regular", color: "#55605a" },
+  rowValue:     { fontSize: 14, color: "#111715", fontFamily: "NotoSansKR_500Medium", flexShrink: 1, textAlign: "right", marginLeft: 12 },
+  bio:          { fontSize: 14, fontFamily: "NotoSansKR_400Regular", color: "#55605a", lineHeight: 21 },
+  footer:       { padding: 16, paddingBottom: 28, borderTopWidth: 1, borderTopColor: "#f4f6f4", backgroundColor: "#fff" },
+  inquireBtn:   { backgroundColor: "#111715", borderRadius: 12, paddingVertical: 16, alignItems: "center" },
+  inquireTxt:   { color: "#fff", fontSize: 16, fontFamily: "NotoSansKR_700Bold" },
 });
 
 // 스타일
 const s = StyleSheet.create({
   center:       { flex: 1, alignItems: "center", justifyContent: "center" },
   statusBanner: {
-    marginHorizontal: 16, marginTop: 8, backgroundColor: "#fff", borderRadius: 14,
+    marginHorizontal: 16, marginTop: 8, backgroundColor: "#fff", borderRadius: 12,
     borderLeftWidth: 4, padding: 16,
     flexDirection: "row", alignItems: "center",
     shadowColor: "#000", shadowOpacity: 0.06, shadowRadius: 8, elevation: 2,
   },
-  statusLabel:  { fontSize: 15, fontWeight: "700", color: "#111", marginBottom: 2 },
-  statusSub:    { fontSize: 13, color: "#6b7280" },
-  statusNote:   { fontSize: 12, color: "#9ca3af", marginTop: 4, fontStyle: "italic" },
-  cancelBtn:    { paddingHorizontal: 12, paddingVertical: 6, backgroundColor: "#fee2e2", borderRadius: 8 },
-  cancelBtnTxt: { fontSize: 13, color: "#ef4444", fontWeight: "600" },
-  tabBar:       { flexDirection: "row", margin: 16, marginTop: 12, backgroundColor: "#f3f4f6", borderRadius: 12, padding: 4 },
-  tabBtn:       { flex: 1, paddingVertical: 9, borderRadius: 9, alignItems: "center" },
+  statusLabel:  { fontSize: 15, fontFamily: "NotoSansKR_700Bold", color: "#111715", marginBottom: 2 },
+  statusSub:    { fontSize: 13, fontFamily: "NotoSansKR_400Regular", color: "#55605a" },
+  statusNote:   { fontSize: 12, fontFamily: "NotoSansKR_400Regular", color: "#6b7872", marginTop: 4, fontStyle: "italic" },
+  cancelBtn:    { paddingHorizontal: 12, paddingVertical: 6, backgroundColor: "#fde8e6", borderRadius: 8 },
+  cancelBtnTxt: { fontSize: 13, color: "#a32116", fontFamily: "NotoSansKR_500Medium" },
+  tabBar:       { flexDirection: "row", margin: 16, marginTop: 12, backgroundColor: "#f4f6f4", borderRadius: 12, padding: 4 },
+  tabBtn:       { flex: 1, paddingVertical: 8, borderRadius: 8, alignItems: "center" },
   tabBtnActive: { backgroundColor: "#fff", shadowColor: "#000", shadowOpacity: 0.08, shadowRadius: 4, elevation: 2 },
-  tabTxt:       { fontSize: 14, fontWeight: "600", color: "#9ca3af" },
-  tabTxtActive: { color: "#111" },
-  empty:        { textAlign: "center", color: "#9ca3af", fontSize: 14, marginTop: 40 },
+  tabTxt:       { fontSize: 14, fontFamily: "NotoSansKR_500Medium", color: "#6b7872" },
+  tabTxtActive: { color: "#111715" },
+  empty:        { textAlign: "center", color: "#6b7872", fontSize: 14, fontFamily: "NotoSansKR_400Regular", marginTop: 40 },
 });
 
 // wizard styles
 const wz = StyleSheet.create({
   container:   { padding: 20 },
   backRow:     { marginBottom: 8 },
-  backTxt:     { fontSize: 14, color: "#6b7280", fontWeight: "500" },
-  stepHint:    { fontSize: 12, color: "#9ca3af", fontWeight: "700", marginBottom: 8, letterSpacing: 1 },
-  title:       { fontSize: 26, fontWeight: "800", color: "#111", lineHeight: 34, marginBottom: 6 },
-  subtitle:    { fontSize: 14, color: "#6b7280", marginBottom: 24 },
+  backTxt:     { fontSize: 14, color: "#55605a", fontFamily: "NotoSansKR_500Medium" },
+  stepHint:    { fontSize: 12, color: "#6b7872", fontFamily: "NotoSansKR_700Bold", marginBottom: 8, letterSpacing: 1 },
+  title:       { fontSize: 24, fontFamily: "NotoSansKR_700Bold", color: "#111715", lineHeight: 34, marginBottom: 6 },
+  subtitle:    { fontSize: 14, fontFamily: "NotoSansKR_400Regular", color: "#55605a", marginBottom: 24 },
   purposeGrid: { flexDirection: "row", flexWrap: "wrap", gap: 12 },
   purposeCard: {
     width: "47%", backgroundColor: "#fff", borderRadius: 16,
     padding: 20, alignItems: "center",
     shadowColor: "#000", shadowOpacity: 0.05, shadowRadius: 8, elevation: 2,
-    borderWidth: 1, borderColor: "#f3f4f6",
+    borderWidth: 1, borderColor: "#f4f6f4",
   },
-  purposeEmoji: { fontSize: 32, marginBottom: 10 },
-  purposeLabel: { fontSize: 14, fontWeight: "700", color: "#111", textAlign: "center" },
+  purposeEmoji: { fontSize: 32, fontFamily: "NotoSansKR_400Regular", marginBottom: 10 },
+  purposeLabel: { fontSize: 14, fontFamily: "NotoSansKR_700Bold", color: "#111715", textAlign: "center" },
   selectedChip: {
-    alignSelf: "flex-start", backgroundColor: "#e0e7ff",
-    borderRadius: 20, paddingHorizontal: 14, paddingVertical: 6, marginBottom: 20,
+    alignSelf: "flex-start", backgroundColor: "#f4f6f4",
+    borderRadius: 10, paddingHorizontal: 16, paddingVertical: 6, marginBottom: 20,
   },
-  selectedChipTxt: { fontSize: 13, fontWeight: "600", color: "#4f46e5" },
+  selectedChipTxt: { fontSize: 13, fontFamily: "NotoSansKR_500Medium", color: "#55605a" },
   locationGrid:    { flexDirection: "row", flexWrap: "wrap", gap: 10, marginTop: 4 },
   locationCard:    {
     width: "22%", minWidth: 72, backgroundColor: "#fff",
     borderRadius: 12, paddingVertical: 16, alignItems: "center",
-    borderWidth: 1.5, borderColor: "#e5e7eb",
+    borderWidth: 1.5, borderColor: "#dde2de",
     shadowColor: "#000", shadowOpacity: 0.04, shadowRadius: 4, elevation: 1,
   },
-  locationCardActive: { backgroundColor: "#1a1a1a", borderColor: "#1a1a1a" },
-  locationTxt:        { fontSize: 14, fontWeight: "600", color: "#374151" },
+  locationCardActive: { backgroundColor: "#111715", borderColor: "#111715" },
+  locationTxt:        { fontSize: 14, fontFamily: "NotoSansKR_500Medium", color: "#55605a" },
   locationTxtActive:  { color: "#fff" },
   resultsHeader:  {
     flexDirection: "row", alignItems: "center",
     paddingHorizontal: 16, paddingVertical: 12, gap: 8,
   },
   filterSummary:  { flex: 1, flexDirection: "row", gap: 6, flexWrap: "wrap" },
-  filterChip:     { backgroundColor: "#e0e7ff", borderRadius: 20, paddingHorizontal: 10, paddingVertical: 4 },
-  filterChipTxt:  { fontSize: 12, fontWeight: "600", color: "#4f46e5" },
-  resetTxt:       { fontSize: 12, color: "#9ca3af" },
-  resultCount:    { fontSize: 13, fontWeight: "600", color: "#6b7280", paddingHorizontal: 16, marginBottom: 4 },
+  filterChip:     { backgroundColor: "#f4f6f4", borderRadius: 10, paddingHorizontal: 10, paddingVertical: 4 },
+  filterChipTxt:  { fontSize: 12, fontFamily: "NotoSansKR_500Medium", color: "#55605a" },
+  resetTxt:       { fontSize: 12, fontFamily: "NotoSansKR_400Regular", color: "#6b7872" },
+  resultCount:    { fontSize: 13, fontFamily: "NotoSansKR_500Medium", color: "#55605a", paddingHorizontal: 16, marginBottom: 4 },
   emptyBox:       { alignItems: "center", paddingVertical: 60, paddingHorizontal: 24 },
-  emptyEmoji:     { fontSize: 48, marginBottom: 16 },
-  emptyTitle:     { fontSize: 17, fontWeight: "700", color: "#374151", marginBottom: 6 },
-  emptySub:       { fontSize: 13, color: "#9ca3af", textAlign: "center", marginBottom: 24 },
-  emptyBtn:       { backgroundColor: "#1a1a1a", paddingHorizontal: 24, paddingVertical: 12, borderRadius: 10 },
-  emptyBtnTxt:    { color: "#fff", fontWeight: "700" },
+  emptyEmoji:     { fontSize: 48, fontFamily: "NotoSansKR_400Regular", marginBottom: 16 },
+  emptyTitle:     { fontSize: 16, fontFamily: "NotoSansKR_700Bold", color: "#55605a", marginBottom: 6 },
+  emptySub:       { fontSize: 13, fontFamily: "NotoSansKR_400Regular", color: "#6b7872", textAlign: "center", marginBottom: 24 },
+  emptyBtn:       { backgroundColor: "#111715", paddingHorizontal: 24, paddingVertical: 12, borderRadius: 10 },
+  emptyBtnTxt:    { color: "#fff", fontFamily: "NotoSansKR_700Bold" },
 });
 
 const se = StyleSheet.create({
-  searchBox:   { flexDirection: "row", alignItems: "center", margin: 16, backgroundColor: "#fff", borderRadius: 12, paddingHorizontal: 14, paddingVertical: 10, borderWidth: 1, borderColor: "#e5e7eb" },
-  searchIcon:  { fontSize: 16, marginRight: 8 },
-  searchInput: { flex: 1, fontSize: 15, color: "#111" },
-  clearBtn:    { fontSize: 14, color: "#9ca3af", paddingLeft: 8 },
-  resultCount: { fontSize: 13, color: "#6b7280", fontWeight: "600", paddingHorizontal: 16, marginBottom: 4 },
+  searchBox:   { flexDirection: "row", alignItems: "center", margin: 16, backgroundColor: "#fff", borderRadius: 12, paddingHorizontal: 16, paddingVertical: 10, borderWidth: 1, borderColor: "#dde2de" },
+  searchIcon:  { fontSize: 16, fontFamily: "NotoSansKR_400Regular", marginRight: 8 },
+  searchInput: { flex: 1, fontSize: 15, fontFamily: "NotoSansKR_400Regular", color: "#111715" },
+  clearBtn:    { fontSize: 14, fontFamily: "NotoSansKR_400Regular", color: "#6b7872", paddingLeft: 8 },
+  resultCount: { fontSize: 13, color: "#55605a", fontFamily: "NotoSansKR_500Medium", paddingHorizontal: 16, marginBottom: 4 },
 });
 
 const c = StyleSheet.create({
-  detailHint:   { fontSize: 13, color: "#16a34a", fontWeight: "600" },
+  detailHint:   { fontSize: 13, color: "#111715", fontFamily: "NotoSansKR_500Medium" },
   card:         { marginHorizontal: 16, marginVertical: 6, backgroundColor: "#fff", borderRadius: 16, padding: 16, shadowColor: "#000", shadowOpacity: 0.05, shadowRadius: 8, elevation: 2 },
-  currentCard:  { borderWidth: 2, borderColor: "#10b981" },
+  currentCard:  { borderWidth: 2, borderColor: "#111715" },
   top:          { flexDirection: "row", alignItems: "flex-start", marginBottom: 10 },
-  avatar:       { width: 48, height: 48, borderRadius: 24, backgroundColor: "#e0e7ff", alignItems: "center", justifyContent: "center", marginRight: 12 },
-  namedAvatar:  { backgroundColor: "#1a1a1a" },
-  avatarTxt:    { fontSize: 20, fontWeight: "700", color: "#4f46e5" },
+  avatar:       { width: 48, height: 48, borderRadius: 24, backgroundColor: "#f4f6f4", alignItems: "center", justifyContent: "center", marginRight: 12 },
+  namedAvatar:  { backgroundColor: "#111715" },
+  avatarTxt:    { fontSize: 20, fontFamily: "NotoSansKR_700Bold", color: "#55605a" },
   namedAvatarTxt: { color: "#fff" },
   nameRow:      { flexDirection: "row", alignItems: "center", gap: 6, flexWrap: "wrap" },
-  name:         { fontSize: 16, fontWeight: "700", color: "#111" },
-  username:     { fontSize: 12, color: "#9ca3af", marginTop: 1 },
-  location:     { fontSize: 12, color: "#6b7280", marginTop: 2 },
-  tierBadge:    { paddingHorizontal: 8, paddingVertical: 2, backgroundColor: "#f3f4f6", borderRadius: 20 },
-  namedBadge:   { backgroundColor: "#1a1a1a" },
-  tierTxt:      { fontSize: 10, fontWeight: "700", color: "#374151" },
+  name:         { fontSize: 16, fontFamily: "NotoSansKR_700Bold", color: "#111715" },
+  username:     { fontSize: 12, fontFamily: "NotoSansKR_400Regular", color: "#6b7872", marginTop: 1 },
+  location:     { fontSize: 12, fontFamily: "NotoSansKR_400Regular", color: "#55605a", marginTop: 2 },
+  tierBadge:    { paddingHorizontal: 8, paddingVertical: 2, backgroundColor: "#f4f6f4", borderRadius: 10 },
+  namedBadge:   { backgroundColor: "#111715" },
+  tierTxt:      { fontSize: 11, fontFamily: "NotoSansKR_700Bold", color: "#55605a" },
   namedTxt:     { color: "#fff" },
-  bio:          { fontSize: 13, color: "#6b7280", lineHeight: 18, marginBottom: 8 },
+  bio:          { fontSize: 13, fontFamily: "NotoSansKR_400Regular", color: "#55605a", lineHeight: 18, marginBottom: 8 },
   tagsRow:      { flexDirection: "row", flexWrap: "wrap", gap: 6, marginBottom: 10 },
-  tag:          { backgroundColor: "#eff6ff", paddingHorizontal: 10, paddingVertical: 3, borderRadius: 20 },
-  tagTxt:       { fontSize: 11, color: "#3b82f6", fontWeight: "500" },
+  tag:          { backgroundColor: "#eef1ee", paddingHorizontal: 10, paddingVertical: 4, borderRadius: 10 },
+  tagTxt:       { fontSize: 11, color: "#55605a", fontFamily: "NotoSansKR_500Medium" },
   bottom:       { flexDirection: "row", justifyContent: "space-between", alignItems: "flex-end", marginTop: 4 },
-  feeLabel:     { fontSize: 11, color: "#9ca3af", marginBottom: 2 },
-  feeValue:     { fontSize: 15, fontWeight: "700", color: "#10b981" },
-  namedFee:     { color: "#ef4444" },
+  feeLabel:     { fontSize: 11, fontFamily: "NotoSansKR_400Regular", color: "#6b7872", marginBottom: 2 },
+  feeValue:     { fontSize: 15, fontFamily: "NotoSansKR_700Bold", color: "#111715" },
+  namedFee:     { color: "#a32116" },
   btnRow:       { flexDirection: "row", gap: 8 },
-  consultBtn:   { paddingHorizontal: 12, paddingVertical: 9, borderRadius: 10, borderWidth: 1.5, borderColor: "#6366f1" },
-  consultBtnTxt: { color: "#6366f1", fontWeight: "700", fontSize: 12 },
-  matchBtn:     { backgroundColor: "#1a1a1a", paddingHorizontal: 14, paddingVertical: 9, borderRadius: 10 },
-  matchBtnTxt:  { color: "#fff", fontWeight: "700", fontSize: 12 },
-  btnDisabled:  { backgroundColor: "#e5e7eb", borderColor: "#e5e7eb" },
-  btnTxtDisabled: { color: "#9ca3af" },
-  currentBadge: { backgroundColor: "#d1fae5", paddingHorizontal: 12, paddingVertical: 7, borderRadius: 10 },
-  currentBadgeTxt: { color: "#10b981", fontWeight: "700", fontSize: 13 },
+  consultBtn:   { paddingHorizontal: 12, paddingVertical: 8, borderRadius: 10, borderWidth: 1.5, borderColor: "#55605a" },
+  consultBtnTxt: { color: "#55605a", fontFamily: "NotoSansKR_700Bold", fontSize: 12 },
+  matchBtn:     { backgroundColor: "#111715", paddingHorizontal: 16, paddingVertical: 8, borderRadius: 10 },
+  matchBtnTxt:  { color: "#fff", fontFamily: "NotoSansKR_700Bold", fontSize: 12 },
+  btnDisabled:  { backgroundColor: "#dde2de", borderColor: "#dde2de" },
+  btnTxtDisabled: { color: "#6b7872" },
+  currentBadge: { backgroundColor: "#eef1ee", paddingHorizontal: 12, paddingVertical: 8, borderRadius: 10 },
+  currentBadgeTxt: { color: "#111715", fontFamily: "NotoSansKR_700Bold", fontSize: 13 },
 });
 
 const m = StyleSheet.create({
   container:  { flex: 1, backgroundColor: "#fff", padding: 24 },
   header:     { flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginBottom: 24 },
-  title:      { fontSize: 20, fontWeight: "700", color: "#111" },
+  title:      { fontSize: 20, fontFamily: "NotoSansKR_700Bold", color: "#111715" },
   closeBtn:   { padding: 4 },
-  closeTxt:   { fontSize: 18, color: "#9ca3af" },
+  closeTxt:   { fontSize: 18, fontFamily: "NotoSansKR_400Regular", color: "#6b7872" },
   instrCard:  { alignItems: "center", paddingVertical: 20, marginBottom: 20 },
-  avatar:     { width: 64, height: 64, borderRadius: 32, backgroundColor: "#e0e7ff", alignItems: "center", justifyContent: "center", marginBottom: 8 },
-  namedAvatar:    { backgroundColor: "#1a1a1a" },
-  avatarTxt:      { fontSize: 26, fontWeight: "700", color: "#4f46e5" },
+  avatar:     { width: 64, height: 64, borderRadius: 32, backgroundColor: "#f4f6f4", alignItems: "center", justifyContent: "center", marginBottom: 8 },
+  namedAvatar:    { backgroundColor: "#111715" },
+  avatarTxt:      { fontSize: 24, fontFamily: "NotoSansKR_700Bold", color: "#55605a" },
   namedAvatarTxt: { color: "#fff" },
-  instrName:  { fontSize: 22, fontWeight: "700", color: "#111", marginTop: 6 },
-  instrSub:   { fontSize: 13, color: "#9ca3af", marginTop: 2 },
-  tierBadge:  { paddingHorizontal: 12, paddingVertical: 4, backgroundColor: "#f3f4f6", borderRadius: 20 },
-  namedBadge: { backgroundColor: "#1a1a1a" },
-  tierTxt:    { fontSize: 11, fontWeight: "700", color: "#374151" },
+  instrName:  { fontSize: 22, fontFamily: "NotoSansKR_700Bold", color: "#111715", marginTop: 6 },
+  instrSub:   { fontSize: 13, fontFamily: "NotoSansKR_400Regular", color: "#6b7872", marginTop: 2 },
+  tierBadge:  { paddingHorizontal: 12, paddingVertical: 4, backgroundColor: "#f4f6f4", borderRadius: 10 },
+  namedBadge: { backgroundColor: "#111715" },
+  tierTxt:    { fontSize: 11, fontFamily: "NotoSansKR_700Bold", color: "#55605a" },
   namedTxt:   { color: "#fff" },
-  feeBox:     { backgroundColor: "#fff7ed", borderRadius: 12, padding: 16, marginBottom: 20, alignItems: "center" },
-  freeBox:    { backgroundColor: "#f0fdf4" },
-  consultBox: { backgroundColor: "#eef2ff" },
-  feeLabel:   { fontSize: 11, color: "#9ca3af", marginBottom: 4 },
-  feeAmount:  { fontSize: 24, fontWeight: "800", color: "#ef4444", marginBottom: 4 },
-  feeNote:    { fontSize: 11, color: "#9ca3af", textAlign: "center", lineHeight: 16 },
-  freeTxt:    { fontSize: 18, fontWeight: "700", color: "#10b981", marginBottom: 4 },
-  consultTitle: { fontSize: 18, fontWeight: "700", color: "#6366f1", marginBottom: 8 },
-  label:      { fontSize: 13, fontWeight: "600", color: "#374151", marginBottom: 8 },
-  input:      { borderWidth: 1, borderColor: "#d1d5db", borderRadius: 10, padding: 12, fontSize: 14, height: 90, textAlignVertical: "top", marginBottom: 24 },
+  feeBox:     { backgroundColor: "#ffefd9", borderRadius: 12, padding: 16, marginBottom: 20, alignItems: "center" },
+  freeBox:    { backgroundColor: "#eef1ee" },
+  consultBox: { backgroundColor: "#f4f6f4" },
+  feeLabel:   { fontSize: 11, fontFamily: "NotoSansKR_400Regular", color: "#6b7872", marginBottom: 4 },
+  feeAmount:  { fontSize: 24, fontFamily: "NotoSansKR_700Bold", color: "#a32116", marginBottom: 4 },
+  feeNote:    { fontSize: 11, fontFamily: "NotoSansKR_400Regular", color: "#6b7872", textAlign: "center", lineHeight: 16 },
+  freeTxt:    { fontSize: 18, fontFamily: "NotoSansKR_700Bold", color: "#111715", marginBottom: 4 },
+  consultTitle: { fontSize: 18, fontFamily: "NotoSansKR_700Bold", color: "#55605a", marginBottom: 8 },
+  label:      { fontSize: 13, fontFamily: "NotoSansKR_500Medium", color: "#55605a", marginBottom: 8 },
+  input:      { borderWidth: 1, borderColor: "#cdd3cf", borderRadius: 10, padding: 12, fontSize: 14, fontFamily: "NotoSansKR_400Regular", height: 90, textAlignVertical: "top", marginBottom: 24 },
   btns:       { flexDirection: "row", gap: 12 },
-  cancelBtn:  { flex: 1, padding: 14, borderRadius: 10, borderWidth: 1, borderColor: "#d1d5db" },
-  cancelTxt:  { textAlign: "center", color: "#374151", fontWeight: "600" },
-  submitBtn:  { flex: 1, padding: 14, backgroundColor: "#1a1a1a", borderRadius: 10 },
-  consultSubmitBtn: { backgroundColor: "#6366f1" },
-  submitTxt:  { textAlign: "center", color: "#fff", fontWeight: "700" },
+  cancelBtn:  { flex: 1, padding: 16, borderRadius: 10, borderWidth: 1, borderColor: "#cdd3cf" },
+  cancelTxt:  { textAlign: "center", color: "#55605a", fontFamily: "NotoSansKR_500Medium" },
+  submitBtn:  { flex: 1, padding: 16, backgroundColor: "#111715", borderRadius: 10 },
+  consultSubmitBtn: { backgroundColor: "#55605a" },
+  submitTxt:  { textAlign: "center", color: "#fff", fontFamily: "NotoSansKR_700Bold" },
 });

@@ -92,31 +92,31 @@ export default function DashboardLayout({
   const onLogout = () => logoutAction();
 
   return (
-    <div className="min-h-screen bg-gray-50 flex">
+    <div className="min-h-screen bg-white flex">
       {/* 사이드바 */}
       <aside
-        className={`bg-white border-r border-gray-200 transition-all duration-300 ${
+        className={`bg-ink text-white transition-[width] duration-200 ${
           isSidebarOpen ? "w-64" : "w-20"
         } fixed inset-y-0 z-50 flex flex-col`}
       >
-        <div className="h-16 flex items-center justify-between px-6 border-b border-gray-100">
+        <div className="h-16 flex items-center justify-between px-6">
           <span
-            className={`font-bold text-xl text-blue-600 ${
+            className={`font-bold text-lg text-white ${
               !isSidebarOpen && "hidden"
             }`}
           >
-            MY CRM
+            CRM Core
           </span>
           <button
             onClick={() => setSidebarOpen(!isSidebarOpen)}
-            className="p-1 hover:bg-gray-100 rounded text-gray-500"
+            className="p-1 rounded text-gray-400 hover:bg-gray-700 hover:text-white"
             aria-label="Toggle sidebar"
           >
             {isSidebarOpen ? <X size={20} /> : <Menu size={20} />}
           </button>
         </div>
 
-        <nav className="flex-1 py-6 space-y-1 px-3">
+        <nav className="flex-1 py-4 space-y-1 px-3">
           {items.map((item) => {
             const active = isActiveHref(item.href);
             const Icon = ICONS[item.iconKey];
@@ -125,14 +125,15 @@ export default function DashboardLayout({
               <Link
                 key={item.name}
                 href={item.href}
-                className={`flex items-center space-x-3 px-3 py-3 rounded-lg transition-all group ${
+                aria-current={active ? "page" : undefined}
+                className={`flex items-center gap-3 px-3 h-11 rounded-lg transition-colors ${
                   active
-                    ? "bg-blue-600 text-white shadow-md shadow-blue-200"
-                    : "text-gray-600 hover:bg-blue-50 hover:text-blue-600"
+                    ? "bg-gray-700 text-white"
+                    : "text-gray-400 hover:bg-gray-700/60 hover:text-white"
                 }`}
               >
-                <Icon size={22} />
-                <span className={`font-medium ${!isSidebarOpen && "hidden"}`}>
+                <Icon size={18} strokeWidth={1.5} />
+                <span className={`text-sm ${active ? "font-medium" : ""} ${!isSidebarOpen && "hidden"}`}>
                   {item.name}
                 </span>
               </Link>
@@ -141,13 +142,13 @@ export default function DashboardLayout({
         </nav>
 
         {/* 사용자 정보 섹션 */}
-        <div className="p-4 border-t border-gray-100">
+        <div className="p-4 border-t border-gray-700">
           <div className="flex items-center space-x-3 px-2 py-2">
-            <div className="w-8 h-8 rounded-full bg-blue-100 flex items-center justify-center text-blue-600 font-bold text-xs">
+            <div className="w-8 h-8 rounded-full bg-gray-700 flex items-center justify-center text-white font-medium text-xs">
               {initial}
             </div>
             <div className={`${!isSidebarOpen && "hidden"}`}>
-              <p className="text-sm font-semibold text-gray-700">{userName}</p>
+              <p className="text-sm font-medium text-white">{userName}</p>
               <p className="text-xs text-gray-400">{userRole}</p>
             </div>
           </div>
@@ -162,7 +163,7 @@ export default function DashboardLayout({
       >
         {/* 헤더 */}
         <header className="h-16 bg-white border-b border-gray-200 flex items-center justify-between px-8 sticky top-0 z-40">
-          <h1 className="text-lg font-semibold text-gray-800">{currentTitle}</h1>
+          <h1 className="text-base font-medium text-ink">{currentTitle}</h1>
 
           <div className="flex items-center space-x-4">
             <button className="p-2 text-gray-400 hover:text-blue-600 relative transition-colors">
@@ -177,7 +178,7 @@ export default function DashboardLayout({
             {/* 로그아웃 */}
             <button
               onClick={onLogout}
-              className="px-3 py-2 rounded-xl bg-gray-900 text-white hover:bg-gray-800 transition"
+              className="h-9 px-4 rounded-lg border border-gray-300 text-sm text-ink hover:bg-gray-50 transition-colors"
             >
               로그아웃
             </button>
