@@ -89,7 +89,10 @@ export default function DashboardLayout({
   const userRole = userLabel?.role ?? "Instructor";
 
   // 로그아웃: 세션 쿠키는 HttpOnly 라 서버가 지운다
-  const onLogout = () => logoutAction();
+  // 다시 들어오려면 이메일 인증(관리자는 비밀번호)이 필요하므로 한 번 확인한다
+  const onLogout = () => {
+    if (window.confirm("로그아웃하면 다시 들어올 때 인증이 필요합니다. 로그아웃할까요?")) logoutAction();
+  };
 
   return (
     <div className="min-h-screen bg-white flex">

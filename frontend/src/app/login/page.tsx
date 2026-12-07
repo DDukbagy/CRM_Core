@@ -7,7 +7,7 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { api } from "@/lib/axios";
 import { Lock, User, Loader2, ArrowRight } from "lucide-react";
-import { requestCodeAction, verifyCodeAction } from "./actions";
+import { adminLoginAction, requestCodeAction, verifyCodeAction } from "./actions";
 import { pickRedirectPath, sanitizeNext } from "./redirect";
 
 const ERROR_MESSAGES: Record<string, string> = {
@@ -57,6 +57,8 @@ function LoginInner() {
   // 2단계(인증 코드 입력)는 주소의 step=code 와 email 로 이어진다 (서버 액션이 그 주소로 보낸다)
   const emailParam = searchParams.get("email") ?? "";
   const codeStep = searchParams.get("step") === "code" && !!emailParam;
+  // 관리자는 같은 화면에서 방식만 바꿔 이메일 + 비밀번호로 들어온다 (주소의 mode=admin)
+  const adminMode = searchParams.get("mode") === "admin";
 
   const [errorDismissed, setErrorDismissed] = useState(false);
   const error = errorParam && !errorDismissed ? ERROR_MESSAGES[errorParam] ?? errorParam : "";
@@ -89,10 +91,10 @@ function LoginInner() {
             <Lock size={32} />
           </div>
           <h1 className="text-2xl font-bold text-white">관리자 시스템</h1>
-          <p className="text-indigo-200 text-sm mt-2">강사 및 관리자 전용 로그인</p>
+          <p className="text-indigo-200 text-sm mt-2">{adminMode ? "관리자 로그인" : "강사 로그인 · 이메일 인증"}</p>
         </div>
 
-        <form action={codeStep ? verifyCodeAction : requestCodeAction} onChange={() => setErrorDismissed(true)} className="p-8 space-y-6">
+        <form action={adminMode ? adminLoginAction : codeStep ? verifyCodeAction : requestCodeAction} onChange={() => setErrorDismissed(true)} className="p-8 space-y-6">
           {error && (
             <div className="bg-red-50 text-red-600 text-sm p-3 rounded-lg flex items-center gap-2 font-medium">
               🚨 {error}
@@ -101,7 +103,26 @@ function LoginInner() {
 
           {nextParam && <input type="hidden" name="next" value={nextParam} />}
 
-          {codeStep ? (
+          {adminMode ? (
+            <div className="space-y-4">
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-1" htmlFor="admin-email">관리자 이메일</label>
+                <div className="relative">
+                  <User className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" size={18} />
+                  <input id="admin-email" type="email" name="email" required autoComplete="username"
+                    className="w-full pl-10 pr-4 py-3 border border-gray-200 rounded-xl focus:ring-2 focus:ring-indigo-500 focus:border-transparent outline-none transition-all" />
+                </div>
+              </div>
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-1" htmlFor="admin-password">비밀번호</label>
+                <div className="relative">
+                  <Lock className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" size={18} />
+                  <input id="admin-password" type="password" name="password" required autoComplete="current-password"
+                    className="w-full pl-10 pr-4 py-3 border border-gray-200 rounded-xl focus:ring-2 focus:ring-indigo-500 focus:border-transparent outline-none transition-all" />
+                </div>
+              </div>
+            </div>
+          ) : codeStep ? (
             <div>
               <input type="hidden" name="email" value={emailParam} />
               <p className="text-sm text-gray-600 mb-3">{emailParam} 로 보낸 인증 코드를 입력하세요.</p>
@@ -133,7 +154,10 @@ function LoginInner() {
                 <User className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" size={18} />
                 <input
                   id="login-email"
-                  type="email"
+                  type="text"
+                  inputMode="email"
+                  autoComplete="email"
+                  autoCapitalize="none"
                   name="email"
                   required
                   className="w-full pl-10 pr-4 py-3 border border-gray-200 rounded-xl focus:ring-2 focus:ring-indigo-500 focus:border-transparent outline-none transition-all"
@@ -144,9 +168,14 @@ function LoginInner() {
             </div>
           )}
 
-          <SubmitButton label={codeStep ? "확인" : "인증 코드 받기"} pendingLabel={codeStep ? "확인 중..." : "보내는 중..."} />
+          <SubmitButton label={adminMode ? "관리자 로그인" : codeStep ? "확인" : "인증 코드 받기"} pendingLabel={adminMode ? "로그인 중..." : codeStep ? "확인 중..." : "보내는 중..."} />
         </form>
-        <p className="mt-6 text-center text-xs text-gray-400">
+        <p className="text-center text-xs text-gray-500">
+          {adminMode
+            ? <Link href="/login" className="underline underline-offset-2 hover:text-gray-700">강사 로그인으로 돌아가기</Link>
+            : <Link href="/login?mode=admin" className="underline underline-offset-2 hover:text-gray-700">관리자 로그인</Link>}
+        </p>
+        <p className="mt-4 text-center text-xs text-gray-400">
           <Link href="/legal/terms" className="underline underline-offset-2 hover:text-gray-600">이용약관</Link>
           <span className="mx-2">·</span>
           <Link href="/legal/privacy" className="underline underline-offset-2 hover:text-gray-600">개인정보처리방침</Link>
