@@ -38,10 +38,10 @@ export default function ProfileScreen() {
       await supabase.auth.signOut();
     };
     if (Platform.OS === "web") {
-      if (!window.confirm("로그아웃 하시겠습니까?")) return;
+      if (!window.confirm("로그아웃하면 다시 들어올 때 이메일 인증이 필요합니다. 로그아웃할까요?")) return;
       await doLogout();
     } else {
-      appAlert("로그아웃", "로그아웃 하시겠습니까?", [
+      appAlert("로그아웃", "로그아웃하면 다시 들어올 때 이메일 인증이 필요합니다. 로그아웃할까요?", [
         { text: "취소", style: "cancel" },
         { text: "로그아웃", style: "destructive", onPress: doLogout },
       ]);

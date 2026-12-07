@@ -3,7 +3,7 @@
 /* 색: 먹색 글자·버튼, 회녹색 바탕, 라임 강조 (화면 시안 C 안). 두 앱과 같은 값을 쓴다
    기존 화면은 Tailwind 의 gray·blue·indigo 이름을 쓰고 있어서, 그 이름이 가리키는 색을 여기서 바꾼다 */
 @theme {
-  --font-sans: var(--font-noto), system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-sans: "Noto Sans KR", system-ui, -apple-system, "Segoe UI", sans-serif;
   --color-ink: #111715;
   --color-lime: #c8f25c;
 

@@ -5,6 +5,7 @@ import { ActivityIndicator, KeyboardAvoidingView, Platform, Pressable, StyleShee
 import { router } from "expo-router";
 import { supabase } from "@/lib/supabase";
 import { ApiError, apiFetch } from "@/lib/api";
+import { findQuickLogin, type QuickLogin } from "@/lib/quickLogin";
 import type { UserRead } from "@/types/api";
 
 // 화면이 바뀐 뒤에도 메시지를 보여 주기 위한 모듈 변수 (로그아웃되면 이 화면이 다시 그려진다)
@@ -24,6 +25,9 @@ export default function LoginScreen() {
   }, []);
 
   async function sendCode() {
+    // 개발·데모: 이메일 칸에 빠른 로그인 코드를 넣었으면 인증 메일 없이 그 계정으로 들어간다
+    const quick = findQuickLogin(email);
+    if (quick) { await verify(quick); return; }
     const address = email.trim().toLowerCase();
     if (!/^[A-Za-z0-9_%+-]+(\.[A-Za-z0-9_%+-]+)*@[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)+$/.test(address)) { setErrorMsg("이메일 주소를 확인해 주세요"); return; }
     setLoading(true); setErrorMsg(null);
@@ -45,13 +49,16 @@ export default function LoginScreen() {
     } finally { setLoading(false); }
   }
 
-  async function verify() {
+  // 인증 코드 확인 또는 빠른 로그인(개발·데모) → 그 뒤의 확인은 같다
+  async function verify(quick?: QuickLogin) {
     const token = code.replace(/\D/g, "");
-    if (token.length < 6) { setErrorMsg("메일로 받은 인증 코드를 입력해 주세요"); return; }
+    if (!quick && token.length < 6) { setErrorMsg("메일로 받은 인증 코드를 입력해 주세요"); return; }
     setLoading(true); setErrorMsg(null);
     let signedIn = false;
     try {
-      const { error } = await supabase.auth.verifyOtp({ email, token, type: "email" });
+      const { error } = quick
+        ? await supabase.auth.signInWithPassword({ email: quick.email, password: quick.password })
+        : await supabase.auth.verifyOtp({ email, token, type: "email" });
       if (error) throw error;
       signedIn = true;
 
@@ -70,7 +77,7 @@ export default function LoginScreen() {
         // 로그아웃되면 이 화면이 새로 그려질 수 있다. 그 경우에도 이유가 보이도록 pendingError 는 남겨 둔다
         setStep("email"); setErrorMsg(pendingError);
       } else {
-        setErrorMsg("인증 코드가 맞지 않거나 시간이 지났습니다");
+        setErrorMsg(quick ? "이 코드로 들어가지 못했습니다 (계정이나 비밀번호 설정을 확인해 주세요)" : "인증 코드가 맞지 않거나 시간이 지났습니다");
       }
     } finally { setLoading(false); }
   }
@@ -94,14 +101,14 @@ export default function LoginScreen() {
             <TextInput
               value={code} onChangeText={t => { setCode(t); setErrorMsg(null); }}
               placeholder="인증 코드" keyboardType="number-pad" autoComplete="one-time-code" maxLength={10}
-              editable={!loading} style={[s.input, s.codeInput]} onSubmitEditing={verify} returnKeyType="done" autoFocus
+              editable={!loading} style={[s.input, s.codeInput]} onSubmitEditing={() => verify()} returnKeyType="done" autoFocus
             />
           </>
         )}
 
         {errorMsg && <Text style={s.error}>{errorMsg}</Text>}
 
-        <Pressable onPress={step === "email" ? sendCode : verify} disabled={loading} style={[s.btn, loading && s.btnBusy]}>
+        <Pressable onPress={step === "email" ? sendCode : () => verify()} disabled={loading} style={[s.btn, loading && s.btnBusy]}>
           {loading ? <ActivityIndicator color="#fff" /> : <Text style={s.btnText}>{step === "email" ? "인증 코드 받기" : "확인"}</Text>}
         </Pressable>
 
