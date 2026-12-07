@@ -7,13 +7,15 @@
 export interface QuickLogin { code: string; email: string; password: string }
 
 export function quickLogins(): QuickLogin[] {
-  const env = (process.env.EXPO_PUBLIC_APP_ENV ?? "").toLowerCase();
+  const env = String(process.env.EXPO_PUBLIC_APP_ENV ?? "").toLowerCase();
   if (env === "prod" || env === "production") return [];  // 실수로 운영에 값이 들어가도 쓰지 않는다
-  return (process.env.EXPO_PUBLIC_QUICK_LOGINS ?? "")
+  // 자동 생성되는 환경변수 타입이 없는 환경(CI)에서도 타입이 정해지도록 문자열로 받아 둔다
+  const raw: string = String(process.env.EXPO_PUBLIC_QUICK_LOGINS ?? "");
+  return raw
     .split(";")
-    .map(item => item.split("|").map(part => part.trim()))
-    .filter(parts => parts.length === 3 && parts.every(Boolean))
-    .map(([code, email, password]) => ({ code, email, password }));
+    .map((item: string): string[] => item.split("|").map((part: string) => part.trim()))
+    .filter((parts: string[]) => parts.length === 3 && parts.every(Boolean))
+    .map(([code, email, password]: string[]): QuickLogin => ({ code, email, password }));
 }
 
 /** 이메일 칸에 넣은 글자가 빠른 로그인 코드면 그 계정을 돌려준다 (대소문자는 구분하지 않는다) */
