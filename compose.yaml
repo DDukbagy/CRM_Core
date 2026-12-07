@@ -1,0 +1,125 @@
+# 백엔드를 로컬에서 한 번에 띄운다:  docker compose up
+#   db → migrate(테이블 만들기) → api 순서로 뜬다. API: http://localhost:8000  (문서: /docs)
+#
+# 모든 값은 로컬 전용 더미 값이다 (비밀이 아니다). 원격 DB(Supabase)·AWS 에 연결하지 않는다.
+# 실제 서비스 설정은 여기 넣지 않는다 (backend/.env, 배포 대시보드).
+#
+# 선택 기능 (평소에는 뜨지 않는다)
+#   docker compose --profile auth up           가짜 인증 서버도 함께 → 앱·웹에서 로그인까지 써 볼 수 있다 (인증 코드 123456)
+#   docker compose --profile test run --rm test 이미지 안에서 마이그레이션 → 모델 검사 → pytest (CI 가 쓰는 명령)
+
+name: crm
+
+x-backend-env: &backend-env
+  DATABASE_URL: postgresql://postgres:postgres@db:5432/crm
+  DB_SSL_DISABLE: "1"
+  SUPABASE_URL: http://127.0.0.1:54321
+  SUPABASE_ANON_KEY: local-anon-key
+  SUPABASE_JWT_SECRET: local-supabase-jwt-secret-not-for-production
+  SUPABASE_JWT_AUDIENCE: authenticated
+  SECRET_KEY: local-backend-secret-not-for-production
+  SUPER_ADMIN_EMAIL: local-admin@example.com
+  CORS_ALLOW_ORIGINS: '["http://localhost:3000","http://localhost:8081","http://localhost:8082"]'
+  LOG_FORMAT: text
+  # S3 는 서명 주소 생성만 동작하고 실제 업로드·삭제는 하지 않는다
+  AWS_ACCESS_KEY_ID: local-dummy-access-key
+  AWS_SECRET_ACCESS_KEY: local-dummy-secret-key
+  AWS_REGION: ap-northeast-2
+  S3_BUCKET_NAME: crm-local-dummy-bucket
+
+services:
+  db:
+    image: postgres:16
+    environment:
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: crm
+    volumes:
+      - crm-db:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d crm"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+  # 테이블을 만들고 끝난다 (마이그레이션). 성공해야 api 가 뜬다
+  migrate:
+    build: { context: ./backend, target: runtime }
+    image: crm-backend:local
+    command: ["alembic", "upgrade", "head"]
+    environment: *backend-env
+    depends_on:
+      db: { condition: service_healthy }
+
+  api:
+    image: crm-backend:local
+    environment:
+      <<: *backend-env
+      PORT: "8000"
+    ports:
+      - "127.0.0.1:8000:8000"
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=3).status == 200 else 1)"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+    # 컨테이너 안에서 쓸 수 있는 것을 줄인다
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+
+  # 가짜 인증 서버 (로컬 전용): Supabase 인 척하며 로그인 요청에 토큰을 내준다. 어떤 이메일이든 인증 코드 123456 으로 통과한다.
+  # 실제 서비스에는 절대 쓰지 않는다. --profile auth 를 붙였을 때만 뜬다
+  auth:
+    profiles: [auth]
+    image: crm-backend:local
+    command: ["uvicorn", "mock_supabase:app", "--app-dir", "/mock", "--host", "0.0.0.0", "--port", "54321"]
+    environment:
+      SUPABASE_URL: http://127.0.0.1:54321
+      SUPABASE_JWT_SECRET: local-supabase-jwt-secret-not-for-production
+      SUPABASE_JWT_AUDIENCE: authenticated
+      MOCK_DB_DSN: postgresql://postgres:postgres@db:5432/crm
+    volumes:
+      - ./tools/ui-check/mock_supabase.py:/mock/mock_supabase.py:ro
+    ports:
+      - "127.0.0.1:54321:54321"
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:54321/docs', timeout=3).status == 200 else 1)"]
+      interval: 3s
+      timeout: 5s
+      retries: 10
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+
+  # 테스트 전용 DB (테스트가 끝나면 사라진다) 와 테스트 실행
+  db-test:
+    profiles: [test]
+    image: postgres:16
+    environment:
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: crm_test
+    tmpfs: [/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d crm_test"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  test:
+    profiles: [test]
+    build: { context: ./backend, target: test }
+    image: crm-backend:test
+    environment:
+      <<: *backend-env
+      DATABASE_URL: postgresql://postgres:postgres@db-test:5432/crm_test
+    depends_on:
+      db-test: { condition: service_healthy }
+
+volumes:
+  crm-db:

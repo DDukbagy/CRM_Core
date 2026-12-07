@@ -157,10 +157,22 @@ migheads: ## Show heads
 migcheck: ## Check models vs DB (alembic check, read-only)
 	@cd backend && poetry run alembic check
 
-##@ Docker (backend/Dockerfile)
+##@ Docker (backend/Dockerfile, compose.yaml)
+.PHONY: dockup
+dockup: ## Start DB + migrations + backend with one command (http://localhost:8000, local dummy values). AUTH=1 adds the mock auth server
+	@docker compose $(if $(AUTH),--profile auth,) up -d --build --wait && echo "✅ http://localhost:8000/docs"
+
+.PHONY: dockdown
+dockdown: ## Stop the compose stack (add V=1 to delete the local DB volume too)
+	@docker compose --profile auth --profile test down $(if $(V),-v,)
+
+.PHONY: docktest
+docktest: ## Run migrations + alembic check + pytest inside the test image (same as CI)
+	@docker compose --profile test run --build --rm test; code=$$?; docker compose --profile test down -v >/dev/null 2>&1; exit $$code
+
 .PHONY: dockbuild
 dockbuild: ## Build backend image
-	@cd backend && docker build -t $(IMAGE) .
+	@cd backend && docker build --target runtime -t $(IMAGE) .
 
 .PHONY: dockrun
 dockrun: ## Run backend image on :$(PORT) using backend/.env
@@ -169,7 +181,7 @@ dockrun: ## Run backend image on :$(PORT) using backend/.env
 .PHONY: dockdev
 dockdev: ## Run backend image with ./backend mounted and auto reload (dev)
 	@cd backend && docker run --rm -p $(PORT):8080 --env-file $(ENV_FILE) -v "$$(pwd)":/app $(IMAGE) \
-		sh -c "poetry run uvicorn app.main:app --reload --host 0.0.0.0 --port 8080"
+		sh -c "uvicorn app.main:app --reload --host 0.0.0.0 --port 8080"
 
 .PHONY: dockps
 dockps: ## List containers filtered by name (usage: make dockps NAME=crm-backend)

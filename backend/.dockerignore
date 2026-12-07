@@ -15,9 +15,12 @@ __pycache__/
 .coverage
 htmlcov/
 
-# --- Virtualenv ---
+# --- Virtualenv (하위 폴더의 것도 제외: loadtest/.venv 등) ---
 .venv/
 venv/
+**/.venv/
+**/venv/
+**/__pycache__/
 
 # --- Env / secrets ---
 .env
@@ -38,3 +41,7 @@ build/
 *.sqlite3
 *.db
 tmp/
+
+# --- 이미지에 필요 없는 것 ---
+copilot/
+loadtest/results/
