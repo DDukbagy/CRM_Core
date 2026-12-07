@@ -104,10 +104,30 @@ make migcheck             # 모델 ↔ DB 불일치 확인 (읽기 전용)
 
 * 원격 DB(Supabase)에 `migup` 은 승인 후에만 실행합니다 (CLAUDE.md §9).
 
-## 6. Docker (backend/Dockerfile)
+## 6. Docker (backend/Dockerfile, compose.yaml)
+
+Docker 만 있으면 백엔드를 한 번에 띄울 수 있다. Python·패키지 설치가 필요 없고, 로컬 전용 더미 값으로 뜬다 (원격 DB·AWS 에 연결하지 않는다).
 
 ```bash
-make dockbuild                  # 이미지 빌드 (IMAGE=crm-backend)
+docker compose up               # DB → 마이그레이션 → 백엔드 (http://localhost:8000/docs)
+make dockup                     # 같은 일을 백그라운드로 띄우고 준비될 때까지 기다림
+make dockup AUTH=1              # 가짜 인증 서버도 함께 (앱·웹에서 로그인까지. 인증 코드 123456, 로컬 전용)
+make docktest                   # 테스트 이미지 안에서 마이그레이션 → 모델 검사 → pytest (CI 와 같은 명령)
+make dockdown                   # 내리기 (V=1 이면 로컬 DB 데이터도 삭제)
+```
+
+이미지는 단계를 나눠 빌드한다 (`backend/Dockerfile`).
+
+| 단계 | 내용 |
+|---|---|
+| `builder` | 컴파일러와 poetry 로 패키지를 가상환경에 설치 |
+| `test` | 테스트용 패키지와 테스트 코드 포함 (CI·`make docktest`) |
+| `runtime` | 실행에 필요한 것만. 일반 사용자(uid 10001)로 실행, poetry·컴파일러·테스트 코드 없음. 배포는 이 단계를 쓴다 |
+
+가짜 인증 서버(`tools/ui-check/mock_supabase.py`)는 어떤 이메일이든 로그인시켜 주는 로컬 전용 프로그램이다. `--profile auth` 를 붙였을 때만 뜨고, 배포 설정에는 들어가지 않는다.
+
+```bash
+make dockbuild                  # 실행용 이미지 빌드 (IMAGE=crm-backend)
 make dockrun                    # 이미지 실행 (:8000 → 8080, backend/.env)
 make dockdev                    # ./backend 를 마운트하고 자동 reload
 make dockps                     # 'crm-backend' 이름이 포함된 컨테이너 조회

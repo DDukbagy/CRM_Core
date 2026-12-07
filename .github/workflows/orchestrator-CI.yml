@@ -29,6 +29,9 @@ jobs:
           filters: |
             backend:
               - 'backend/**'
+              - 'compose.yaml'
+              - 'tools/ui-check/mock_supabase.py'
+              - '.github/workflows/backend-CI.yml'
             frontend:
               - 'frontend/**'
             apps:

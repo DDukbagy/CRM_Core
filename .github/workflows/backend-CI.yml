@@ -1,5 +1,7 @@
 name: backend CI
 
+# 배포할 때와 같은 이미지로 검증한다: 이미지를 빌드하고 그 안에서 마이그레이션·모델 검사·테스트를 돌린다.
+# 무엇을 어떻게 띄우는지는 저장소 최상위의 compose.yaml 한 곳에 있다 (로컬의 `make docktest` 와 같은 명령).
 on:
   workflow_call:
 
@@ -7,95 +9,71 @@ jobs:
   test:
     name: 🧪 Run Tests & Build
     runs-on: ubuntu-latest
-
-    defaults:
-      run:
-        working-directory: ./backend
-
-    services:
-      postgres:
-        image: postgres:16
-        env:
-          POSTGRES_USER: postgres
-          POSTGRES_PASSWORD: postgres
-          POSTGRES_DB: postgres
-        ports:
-          - 5432:5432
-        options: >-
-          --health-cmd="pg_isready -U postgres"
-          --health-interval=10s
-          --health-timeout=5s
-          --health-retries=10
+    timeout-minutes: 20
 
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
 
-      - name: Set up Python
-        uses: actions/setup-python@v5
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      # 의존성이 바뀌지 않았으면 패키지 설치 층을 캐시에서 가져온다
+      - name: Build test image
+        uses: docker/build-push-action@v6
         with:
-          python-version: "3.11"
+          context: ./backend
+          target: test
+          tags: crm-backend:test
+          load: true
+          cache-from: type=gha,scope=backend-test
+          cache-to: type=gha,scope=backend-test,mode=max
 
-      - name: Install Poetry
-        run: pipx install poetry
+      - name: Build runtime image
+        uses: docker/build-push-action@v6
+        with:
+          context: ./backend
+          target: runtime
+          tags: crm-backend:local
+          load: true
+          cache-from: |
+            type=gha,scope=backend-runtime
+            type=gha,scope=backend-test
+          cache-to: type=gha,scope=backend-runtime,mode=max
 
-      - name: Install dependencies
-        run: poetry install --no-interaction
+      # 실행용 이미지는 일반 사용자로 돌고, 빌드 도구와 테스트 코드가 들어 있지 않아야 한다
+      - name: Check runtime image (non-root, no build tools)
+        run: |
+          uid=$(docker run --rm crm-backend:local id -u)
+          echo "uid=$uid"
+          [ "$uid" != "0" ] || { echo "실행용 이미지가 root 로 실행됩니다"; exit 1; }
+          docker run --rm crm-backend:local sh -c '! command -v poetry && ! command -v gcc && [ ! -e /app/tests ]' \
+            || { echo "실행용 이미지에 빌드 도구나 테스트 코드가 들어 있습니다"; exit 1; }
+          docker images crm-backend --format '{{.Tag}}  {{.Size}}'
 
       - name: Initialize Database (Alembic)
-        env:
-          PYTHONPATH: .
-          PGSSLMODE: disable
-          DATABASE_URL: postgresql+asyncpg://postgres:postgres@localhost:5432/postgres?ssl=disable
-          AWS_ACCESS_KEY_ID: testing
-          AWS_SECRET_ACCESS_KEY: testing
-          AWS_SECURITY_TOKEN: testing
-          AWS_SESSION_TOKEN: testing
-          AWS_DEFAULT_REGION: ap-northeast-2
-          SUPABASE_URL: https://example.supabase.co
-          SUPABASE_ANON_KEY: dummy
-          SUPABASE_JWT_SECRET: dummy
-          SECRET_KEY: ci-test-only-not-for-production
-        run: poetry run alembic upgrade head
+        run: docker compose --profile test run --rm test alembic upgrade head
 
       - name: Check models vs DB (alembic check)
-        env:
-          PYTHONPATH: .
-          PGSSLMODE: disable
-          DATABASE_URL: postgresql+asyncpg://postgres:postgres@localhost:5432/postgres?ssl=disable
-          SUPABASE_URL: https://example.supabase.co
-          SUPABASE_ANON_KEY: dummy
-          SUPABASE_JWT_SECRET: dummy
-          SECRET_KEY: ci-test-only-not-for-production
-          AWS_ACCESS_KEY_ID: testing
-          AWS_SECRET_ACCESS_KEY: testing
-          AWS_DEFAULT_REGION: ap-northeast-2
-        run: poetry run alembic check
+        run: docker compose --profile test run --rm test alembic check
 
       - name: Smoke (bookings)
-        env:
-          PYTHONPATH: .
-          PGSSLMODE: disable
-          DATABASE_URL: postgresql+asyncpg://postgres:postgres@localhost:5432/postgres?ssl=disable
-          SUPABASE_URL: https://example.supabase.co
-          SUPABASE_ANON_KEY: dummy
-          SUPABASE_JWT_SECRET: dummy
-          SECRET_KEY: ci-test-only-not-for-production
-          AWS_ACCESS_KEY_ID: testing
-          AWS_SECRET_ACCESS_KEY: testing
-          AWS_DEFAULT_REGION: ap-northeast-2
-        run: poetry run pytest -q tests/test_booking_flow.py
+        run: docker compose --profile test run --rm test pytest -q tests/test_booking_flow.py
 
       - name: Run tests
-        env:
-          PYTHONPATH: .
-          PGSSLMODE: disable
-          DATABASE_URL: postgresql+asyncpg://postgres:postgres@localhost:5432/postgres?ssl=disable
-          SUPABASE_URL: https://example.supabase.co
-          SUPABASE_ANON_KEY: dummy
-          SUPABASE_JWT_SECRET: dummy
-          SECRET_KEY: ci-test-only-not-for-production
-          AWS_ACCESS_KEY_ID: testing
-          AWS_SECRET_ACCESS_KEY: testing
-          AWS_DEFAULT_REGION: ap-northeast-2
-        run: poetry run pytest
+        run: docker compose --profile test run --rm test pytest
+
+      # 실행용 이미지가 실제로 뜨는지: DB → 마이그레이션 → 서버 (compose up 한 번)
+      - name: Boot the stack (docker compose up)
+        run: |
+          docker compose up -d --wait --no-build
+          curl -fsS http://127.0.0.1:8000/health
+          docker compose exec -T api sh -c 'test "$(id -u)" != "0"'
+
+      - name: Show logs on failure
+        if: failure()
+        run: docker compose --profile test logs --no-color --tail 80
+
+      - name: Tear down
+        if: always()
+        run: docker compose --profile test down -v
