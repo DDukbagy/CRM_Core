@@ -17,6 +17,8 @@ import {
 const { height: SCREEN_H, width: SCREEN_W } = Dimensions.get("window");
 const CELL_H = Math.floor((SCREEN_H - 200) / 6);
 const PANEL_H = SCREEN_H * 0.52;
+// 손잡이를 끌어올렸을 때의 높이
+const PANEL_H_MAX = SCREEN_H * 0.88;
 const DAYS_KO = ["일", "월", "화", "수", "목", "금", "토"];
 const MONTHS = ["1월","2월","3월","4월","5월","6월","7월","8월","9월","10월","11월","12월"];
 const START_H = 6, END_H = 22, HOUR_H = 60, TIME_LABEL_W = 52;
@@ -152,7 +154,11 @@ function DayPanel({
   workOverrideSlotIds, closedSlotBlocks,
   onAction, onBlockDate, onUnblockDate, onOverrideDay, onRestoreRecurring,
   onDeactivateSlots, onReopenSlot, onSaveActivation, onClose, onTimeline, onSelectBooking,
+  expanded, onExpand,
 }: {
+  // 패널을 크게 펼친 상태인지, 바꾸는 함수
+  expanded: boolean;
+  onExpand: (v: boolean) => void;
   date: string;
   bookings: BookingRead[];
   slots: TimeSlotRead[];
@@ -243,10 +249,8 @@ function DayPanel({
 
   const [bookingPage, setBookingPage] = useState(0);
   const bookScrollRef = useRef<ScrollView>(null);
-  // 패널 paddingHorizontal: 20 → 사용가능 너비 = SCREEN_W - 40
-  // PEEK: 양쪽 8px씩 이전/다음 탭 미리보기
-  const PEEK = 8;
-  const PAGE_W = SCREEN_W - 40 - PEEK * 2;
+  // 한 쪽의 너비 = 패널 안쪽 너비. 화면 너비로 어림하면 넓은 화면에서 다음 쪽이 비쳐 보여 실제 너비를 잰다
+  const [pageW, setPageW] = useState(SCREEN_W - 40);
 
   // 탭 카테고리 — 지난날짜/오늘이후 구분
   const isPastDate = date < today;
@@ -269,10 +273,87 @@ function DayPanel({
     bookings.filter(b => b.status === "REQUESTED" || b.status === "CONFIRMED").flatMap(b => b.time_slot_ids)
   );
   const hasActiveBookingsOnDay = activeBookingSlotIds.size > 0;
+  // 시간 → 그 시간에 걸린 예약 (취소된 것은 뺀다). 타임슬롯 줄에 표시한다
+  const slotBooking = new Map<number, BookingRead>();
+  for (const b of activeBookings) for (const id of b.time_slot_ids) slotBooking.set(id, b);
+
+  // 예약 카드 한 장. compact = 좌우로 나눈 칸에 들어갈 때 (여백을 줄인다)
+  const renderCard = (group: ReturnType<typeof makeBookingGroups>[number], key: string, isCancelled: boolean, compact: boolean) => {
+    const b = group.bookings[0];
+    const color = isCancelled ? "#6b7872" : (STATUS_COLOR[b.status] ?? "#6b7872");
+    return (
+        <View key={key} style={[dp.bookCard, compact && dp.bookCardCompact, { borderLeftColor: color, opacity: isCancelled ? 0.65 : 1 }]}>
+          <View style={dp.bookTop}>
+            <View style={[dp.badge, { backgroundColor: color + "20" }]}>
+              <Text style={[dp.badgeTxt, { color }]}>{STATUS_LABEL[b.status] ?? b.status}</Text>
+            </View>
+            <Text style={[dp.customerName, isCancelled && { color: "#6b7872" }]}>{customerMap[b.guest_id] ?? b.guest_id.slice(0, 8)}</Text>
+          </View>
+          {group.startTime && group.endTime && (
+            <Text style={[dp.bookTime, isCancelled && { color: "#6b7872" }]}>{fmtTime(group.startTime)} ~ {fmtTime(group.endTime)}</Text>
+          )}
+          {b.topic ? <Text style={[dp.topic, isCancelled && { color: "#6b7872" }]}>{b.topic}</Text> : null}
+          {isCancelled && b.cancel_reason && (
+            <Text style={{ fontSize: 11, fontFamily: "NotoSansKR_400Regular", color: "#6b7872", marginTop: 2 }}>사유: {b.cancel_reason}</Text>
+          )}
+          {b.status === "REQUESTED" && (
+            <View style={[dp.actions, compact && { gap: 6 }]}>
+              {date > today && (
+                <Pressable style={[dp.actionBtn, compact && dp.actionBtnCompact, { backgroundColor: "#55605a" }]} onPress={() => onAction(b.id, "confirm")}>
+                  <Text style={dp.actionTxt}>확정</Text>
+                </Pressable>
+              )}
+              <Pressable style={[dp.actionBtn, compact && dp.actionBtnCompact, { backgroundColor: "#6b7872" }]} onPress={() => onAction(b.id, "decline")}>
+                <Text style={dp.actionTxt}>거절</Text>
+              </Pressable>
+            </View>
+          )}
+          {b.status === "CANCEL_REQUESTED" && (
+            <View>
+              <Text style={dp.cancelReqTxt}>고객이 취소를 신청했습니다</Text>
+              <View style={[dp.actions, compact && { gap: 6 }]}>
+                <Pressable style={[dp.actionBtn, compact && dp.actionBtnCompact, { backgroundColor: "#a32116" }]} onPress={() => onAction(b.id, "approve-cancel")}>
+                  <Text style={dp.actionTxt}>취소 승인</Text>
+                </Pressable>
+                <Pressable style={[dp.actionBtn, compact && dp.actionBtnCompact, { backgroundColor: "#55605a" }]} onPress={() => onAction(b.id, "reject-cancel")}>
+                  <Text style={dp.actionTxt}>취소 거절</Text>
+                </Pressable>
+              </View>
+            </View>
+          )}
+          {b.status === "CONFIRMED" && date <= today && (
+            <View style={[dp.actions, compact && { gap: 6 }]}>
+              <Pressable style={[dp.actionBtn, compact && dp.actionBtnCompact, { backgroundColor: "#111715" }]} onPress={() => onAction(b.id, "complete")}>
+                <Text style={dp.actionTxt}>완료</Text>
+              </Pressable>
+              <Pressable style={[dp.actionBtn, compact && dp.actionBtnCompact, { backgroundColor: "#a32116" }]} onPress={() => onAction(b.id, "no-show")}>
+                <Text style={dp.actionTxt}>노쇼</Text>
+              </Pressable>
+            </View>
+          )}
+          {!isCancelled && (
+            <Pressable style={dp.detailBtn} onPress={() => onSelectBooking(b)}>
+              <Text style={dp.detailBtnTxt}>상세 보기</Text>
+            </Pressable>
+          )}
+        </View>
+    );
+  };
+
+  const handlePan = PanResponder.create({
+    onStartShouldSetPanResponder: () => true,
+    onPanResponderRelease: (_, gs) => {
+      if (Math.abs(gs.dy) < 8) onExpand(!expanded);
+      else if (gs.dy < -30) onExpand(true);
+      else if (gs.dy > 30) { if (expanded) onExpand(false); else onClose(); }
+    },
+  });
 
   return (
     <View style={dp.wrap}>
-      <View style={dp.handle} />
+      <View style={dp.handleArea} {...handlePan.panHandlers} accessibilityRole="button" accessibilityLabel={expanded ? "패널 줄이기" : "패널 크게 보기"}>
+        <View style={dp.handle} />
+      </View>
       <View style={dp.header}>
         <Text style={dp.dateTitle}>{date} ({DAYS_KO[jsDay]})</Text>
         <View style={dp.headerRight}>
@@ -288,111 +369,55 @@ function DayPanel({
       </View>
 
       <ScrollView showsVerticalScrollIndicator={false}>
-        {/* 예약 섹션 헤더 + pill 탭 */}
+        {/* 예약: 1쪽 = 앞의 두 상태를 좌우로, 2쪽(옆으로 밀기) = 취소됨 */}
         <View style={dp.bookingHeader}>
           <Text style={dp.sectionTitle}>예약</Text>
           <View style={dp.tabRow}>
-            {TABS.map((tab, i) => (
+            {[`${TABS[0].label} · ${TABS[1].label}`, `${TABS[2].label}${TABS[2].data.length > 0 ? ` ${TABS[2].data.length}` : ""}`].map((label, i) => (
               <Pressable
                 key={i}
                 style={[dp.tabPill, bookingPage === i && dp.tabPillActive]}
                 onPress={() => {
-                  bookScrollRef.current?.scrollTo({ x: i * PAGE_W, animated: true });
+                  bookScrollRef.current?.scrollTo({ x: i * pageW, animated: true });
                   setBookingPage(i);
                 }}
               >
-                <Text style={[dp.tabPillTxt, bookingPage === i && dp.tabPillTxtActive]}>
-                  {tab.label}{tab.data.length > 0 ? ` ${tab.data.length}` : ""}
-                </Text>
+                <Text style={[dp.tabPillTxt, bookingPage === i && dp.tabPillTxtActive]}>{label}</Text>
               </Pressable>
             ))}
           </View>
         </View>
 
-        <ScrollView
+        <View onLayout={(e) => setPageW(e.nativeEvent.layout.width)}>
+          <ScrollView
             ref={bookScrollRef}
             horizontal
-            pagingEnabled={false}
-            snapToInterval={PAGE_W}
-            decelerationRate="fast"
+            pagingEnabled
             showsHorizontalScrollIndicator={false}
             onMomentumScrollEnd={(e) => {
-              setBookingPage(Math.round(e.nativeEvent.contentOffset.x / PAGE_W));
+              setBookingPage(Math.round(e.nativeEvent.contentOffset.x / pageW));
             }}
-            contentContainerStyle={{ paddingHorizontal: PEEK }}
           >
-            {TABS.map((tab, ti) => {
-              const groups = makeBookingGroups(tab.data);
-              return (
-                <View key={ti} style={{ width: PAGE_W, minHeight: 80 }}>
-                  {groups.length === 0 ? (
-                    <Text style={dp.empty}>{tab.label} 예약 없음</Text>
-                  ) : groups.map((group, gi) => {
-                    const b = group.bookings[0];
-                    const isCancelled = ti === 2;
-                    const color = isCancelled ? "#6b7872" : (STATUS_COLOR[b.status] ?? "#6b7872");
-                    return (
-                      <View key={`${ti}-${gi}`} style={[dp.bookCard, { borderLeftColor: color, opacity: isCancelled ? 0.65 : 1 }]}>
-                        <View style={dp.bookTop}>
-                          <View style={[dp.badge, { backgroundColor: color + "20" }]}>
-                            <Text style={[dp.badgeTxt, { color }]}>{STATUS_LABEL[b.status] ?? b.status}</Text>
-                          </View>
-                          <Text style={[dp.customerName, isCancelled && { color: "#6b7872" }]}>{customerMap[b.guest_id] ?? b.guest_id.slice(0, 8)}</Text>
-                        </View>
-                        {group.startTime && group.endTime && (
-                          <Text style={[dp.bookTime, isCancelled && { color: "#6b7872" }]}>{fmtTime(group.startTime)} ~ {fmtTime(group.endTime)}</Text>
-                        )}
-                        {b.topic ? <Text style={[dp.topic, isCancelled && { color: "#6b7872" }]}>{b.topic}</Text> : null}
-                        {isCancelled && b.cancel_reason && (
-                          <Text style={{ fontSize: 11, fontFamily: "NotoSansKR_400Regular", color: "#6b7872", marginTop: 2 }}>사유: {b.cancel_reason}</Text>
-                        )}
-                        {b.status === "REQUESTED" && (
-                          <View style={dp.actions}>
-                            {date > today && (
-                              <Pressable style={[dp.actionBtn, { backgroundColor: "#55605a" }]} onPress={() => onAction(b.id, "confirm")}>
-                                <Text style={dp.actionTxt}>확정</Text>
-                              </Pressable>
-                            )}
-                            <Pressable style={[dp.actionBtn, { backgroundColor: "#6b7872" }]} onPress={() => onAction(b.id, "decline")}>
-                              <Text style={dp.actionTxt}>거절</Text>
-                            </Pressable>
-                          </View>
-                        )}
-                        {b.status === "CANCEL_REQUESTED" && (
-                          <View>
-                            <Text style={dp.cancelReqTxt}>고객이 취소를 신청했습니다</Text>
-                            <View style={dp.actions}>
-                              <Pressable style={[dp.actionBtn, { backgroundColor: "#a32116" }]} onPress={() => onAction(b.id, "approve-cancel")}>
-                                <Text style={dp.actionTxt}>취소 승인</Text>
-                              </Pressable>
-                              <Pressable style={[dp.actionBtn, { backgroundColor: "#55605a" }]} onPress={() => onAction(b.id, "reject-cancel")}>
-                                <Text style={dp.actionTxt}>취소 거절</Text>
-                              </Pressable>
-                            </View>
-                          </View>
-                        )}
-                        {b.status === "CONFIRMED" && date <= today && (
-                          <View style={dp.actions}>
-                            <Pressable style={[dp.actionBtn, { backgroundColor: "#111715" }]} onPress={() => onAction(b.id, "complete")}>
-                              <Text style={dp.actionTxt}>완료</Text>
-                            </Pressable>
-                            <Pressable style={[dp.actionBtn, { backgroundColor: "#a32116" }]} onPress={() => onAction(b.id, "no-show")}>
-                              <Text style={dp.actionTxt}>노쇼</Text>
-                            </Pressable>
-                          </View>
-                        )}
-                        {!isCancelled && (
-                          <Pressable style={dp.detailBtn} onPress={() => onSelectBooking(b)}>
-                            <Text style={dp.detailBtnTxt}>상세 보기</Text>
-                          </Pressable>
-                        )}
-                      </View>
-                    );
-                  })}
-                </View>
-              );
-            })}
+            <View style={{ width: pageW, minHeight: 80, flexDirection: "row", gap: 8 }}>
+              {TABS.slice(0, 2).map((tab, ti) => {
+                const groups = makeBookingGroups(tab.data);
+                return (
+                  <View key={ti} style={[dp.bookCol, ti === 1 && dp.bookColRight]}>
+                    <Text style={dp.bookColTitle}>{tab.label}{groups.length > 0 ? ` ${groups.length}` : ""}</Text>
+                    {groups.length === 0
+                      ? <Text style={dp.empty}>없음</Text>
+                      : groups.map((group, gi) => renderCard(group, `${ti}-${gi}`, false, true))}
+                  </View>
+                );
+              })}
+            </View>
+            <View style={{ width: pageW, minHeight: 80 }}>
+              {cancelledGroups.length === 0
+                ? <Text style={dp.empty}>취소된 예약 없음</Text>
+                : cancelledGroups.map((group, gi) => renderCard(group, `c-${gi}`, true, false))}
+            </View>
           </ScrollView>
+        </View>
 
         {/* 타임슬롯 */}
         <View style={dp.slotHeader}>
@@ -452,11 +477,20 @@ function DayPanel({
           <Text style={dp.empty}>이 요일 슬롯 없음</Text>
         ) : daySlots.map(slot => {
           const activated = workOverrideSlotIds.has(slot.id);
+          const booked = slotBooking.get(slot.id);
+          const bookedColor = booked ? (STATUS_COLOR[booked.status] ?? "#6b7872") : undefined;
           return (
-            <View key={slot.id} style={[dp.slotRow, isBlocked && !activated && dp.slotRowBlocked, isBlocked && activated && dp.slotRowActivated]}>
+            <View key={slot.id} style={[dp.slotRow, isBlocked && !activated && dp.slotRowBlocked, isBlocked && activated && dp.slotRowActivated, booked && { borderLeftWidth: 3, borderLeftColor: bookedColor }]}>
               <Text style={[dp.slotTime, isBlocked && !activated && dp.slotTimeInactive]}>
                 {fmtTime(slot.start_time)} ~ {fmtTime(slot.end_time)}
               </Text>
+              {booked && (
+                <Pressable style={[dp.slotBooked, { backgroundColor: bookedColor + "20" }]} onPress={() => onSelectBooking(booked)}>
+                  <Text style={[dp.slotBookedTxt, { color: bookedColor }]} numberOfLines={1}>
+                    {STATUS_LABEL[booked.status] ?? booked.status} · {customerMap[booked.guest_id] ?? booked.guest_id.slice(0, 8)}
+                  </Text>
+                </Pressable>
+              )}
               {isBlocked && activated && (
                 <View style={dp.activatedBadge}>
                   <Text style={dp.activatedTxt}>활성화됨</Text>
@@ -565,7 +599,8 @@ function DayPanel({
 
 const dp = StyleSheet.create({
   wrap: { flex: 1, backgroundColor: "#fff", borderTopLeftRadius: 20, borderTopRightRadius: 20, paddingHorizontal: 20, paddingTop: 12, borderTopWidth: 1, borderTopColor: "#dde2de" },
-  handle: { width: 36, height: 4, backgroundColor: "#cdd3cf", borderRadius: 2, alignSelf: "center", marginBottom: 16 },
+  handleArea: { paddingTop: 12, paddingBottom: 16, marginTop: -12, cursor: "grab" as never },
+  handle: { width: 36, height: 4, backgroundColor: "#cdd3cf", borderRadius: 2, alignSelf: "center" },
   header: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginBottom: 12 },
   headerRight: { flexDirection: "row", alignItems: "center" },
   dateTitle: { fontSize: 16, fontFamily: "NotoSansKR_700Bold", color: "#111715" },
@@ -575,6 +610,14 @@ const dp = StyleSheet.create({
   sectionTitle: { fontSize: 13, fontFamily: "NotoSansKR_500Medium", color: "#55605a", marginBottom: 8, marginTop: 4 },
   empty: { textAlign: "center", color: "#6b7872", fontSize: 13, fontFamily: "NotoSansKR_400Regular", marginVertical: 12 },
   bookCard: { borderLeftWidth: 3, backgroundColor: "#eef2ec", borderRadius: 10, padding: 16, marginBottom: 10 },
+  bookCardCompact: { padding: 12 },
+  bookCol: { flex: 1, minWidth: 0 },
+  // 두 칸 사이의 세로 구분선
+  bookColRight: { borderLeftWidth: 1, borderLeftColor: "#dde2de", paddingLeft: 8 },
+  bookColTitle: { fontSize: 12, fontFamily: "NotoSansKR_700Bold", color: "#55605a", marginBottom: 8 },
+  actionBtnCompact: { paddingVertical: 8, paddingHorizontal: 4 },
+  slotBooked: { paddingHorizontal: 8, paddingVertical: 2, borderRadius: 10, maxWidth: "60%", marginRight: 6 },
+  slotBookedTxt: { fontSize: 11, fontFamily: "NotoSansKR_500Medium" },
   bookTop: { flexDirection: "row", alignItems: "center", gap: 8, marginBottom: 4 },
   badge: { paddingHorizontal: 8, paddingVertical: 4, borderRadius: 10 },
   badgeTxt: { fontSize: 11, fontFamily: "NotoSansKR_500Medium" },
@@ -795,6 +838,7 @@ export default function ScheduleScreen() {
   const [panelVisible, setPanelVisible] = useState(false);
   const [viewMode, setViewMode] = useState<"month" | "timeline">("month");
   const panelAnim = useRef(new Animated.Value(0)).current;
+  const [panelExpanded, setPanelExpanded] = useState(false);
   const [loading, setLoading] = useState(true);
   const [confirm, setConfirm] = useState<ConfirmState>(null);
   const [confirmLoading, setConfirmLoading] = useState(false);
@@ -895,13 +939,14 @@ export default function ScheduleScreen() {
   ).current;
 
   function openPanel(date: string) {
+    setPanelExpanded(false);
     setSelectedDate(date);
     setPanelVisible(true);
     panelAnim.setValue(PANEL_H);
     Animated.spring(panelAnim, { toValue: 0, useNativeDriver: true, tension: 65, friction: 11 }).start();
   }
   function closePanel() {
-    Animated.timing(panelAnim, { toValue: PANEL_H, duration: 240, useNativeDriver: true }).start(() => {
+    Animated.timing(panelAnim, { toValue: PANEL_H_MAX, duration: 240, useNativeDriver: true }).start(() => {
       setPanelVisible(false);
     });
   }
@@ -1149,8 +1194,10 @@ export default function ScheduleScreen() {
       />
 
       {panelVisible && (
-        <Animated.View style={[s.panelOverlay, { transform: [{ translateY: panelAnim }] }]}>
+        <Animated.View style={[s.panelOverlay, panelExpanded && { height: PANEL_H_MAX }, { transform: [{ translateY: panelAnim }] }]}>
           <DayPanel
+            expanded={panelExpanded}
+            onExpand={setPanelExpanded}
             date={selectedDate}
             bookings={dayBookings}
             slots={slots}
