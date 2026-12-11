@@ -1,4 +1,5 @@
 import type { NextConfig } from "next";
+import { withSentryConfig } from "@sentry/nextjs/config";
 
 const dev = process.env.NODE_ENV !== "production";
 
@@ -8,13 +9,15 @@ const dev = process.env.NODE_ENV !== "production";
 // - script-src 의 'unsafe-inline' 은 Next.js 가 페이지에 넣는 인라인 스크립트 때문에 남겨 둔다.
 //   없애려면 요청마다 nonce 를 붙여야 한다 (모든 페이지가 동적 렌더링이 된다). 지금은 하지 않았다
 const S3 = "https://*.amazonaws.com";
+// 오류 기록을 보내는 곳 (Sentry, 미국 리전)
+const SENTRY = "https://*.ingest.us.sentry.io";
 const csp = [
   "default-src 'self'",
   `script-src 'self' 'unsafe-inline'${dev ? " 'unsafe-eval'" : ""}`,
   "style-src 'self' 'unsafe-inline'",
   `img-src 'self' data: blob: ${S3}`,
   `media-src 'self' blob: ${S3}`,
-  `connect-src 'self' ${S3}${dev ? " ws:" : ""}`,
+  `connect-src 'self' ${S3} ${SENTRY}${dev ? " ws:" : ""}`,
   "font-src 'self' data:",
   "object-src 'none'",
   "base-uri 'self'",
@@ -35,4 +38,11 @@ const nextConfig: NextConfig = {
   },
 };
 
-export default nextConfig;
+// 빌드에 Sentry 를 붙인다. SENTRY_AUTH_TOKEN 이 있는 빌드에서만 소스맵을 올린다 (없으면 건너뜀)
+export default withSentryConfig(nextConfig, {
+  org: "ddukbagy",
+  project: "crm-web",
+  authToken: process.env.SENTRY_AUTH_TOKEN,
+  widenClientFileUpload: true,
+  silent: !process.env.CI,
+});

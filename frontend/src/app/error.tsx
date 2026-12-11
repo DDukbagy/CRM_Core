@@ -1,6 +1,7 @@
 // 전역 오류 화면
 "use client";
 
+import * as Sentry from "@sentry/nextjs";
 import { useEffect } from "react";
 
 /**
@@ -16,6 +17,8 @@ export default function Error({
 }) {
   useEffect(() => {
     console.error(error);
+    // 이 화면이 오류를 잡으면 global-error 까지 올라가지 않으므로 여기서 보낸다
+    Sentry.captureException(error);
   }, [error]);
 
   return (

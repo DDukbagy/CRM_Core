@@ -34,6 +34,8 @@
 | `NEXT_PUBLIC_SUPABASE_ANON_KEY` | **필수** | 위 anon key |
 | `API_BASE_URL` | **필수** | `http://localhost:8000` (웹 서버가 대신 호출) |
 | `ENABLE_DEV_BEARER`, `DEV_BEARER_TOKEN` | 개발 전용 | 운영에서는 설정하지 않음 |
+| `NEXT_PUBLIC_SENTRY_DSN`, `NEXT_PUBLIC_APP_ENV` | 선택 | Sentry (DSN 이 없으면 보내지 않음) |
+| `SENTRY_AUTH_TOKEN` | 선택 | 배포 빌드에만. 소스맵을 Sentry 에 올린다. 저장소에 넣지 않는다 |
 
 ### apps/customer/.env, apps/instructor/.env
 
