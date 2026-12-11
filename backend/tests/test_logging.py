@@ -99,6 +99,29 @@ async def test_unhandled_error_has_request_id_and_one_stack(boom_client, caplog)
     assert len(stacks) == 1
 
 
+# 처리 못 한 오류(500) 한 번 → Sentry 로 가는 것은 그 예외 하나뿐이다
+# (요청 로그 "request" 가 오류 수준으로 찍히면서 이슈가 하나 더 생기던 것을 막는다)
+async def test_unhandled_error_sends_one_sentry_event(boom_client):
+    import sentry_sdk
+
+    sent: list[dict] = []
+
+    def keep(event, hint):
+        sent.append(event)
+        return None  # 실제로는 보내지 않는다
+
+    sentry_sdk.init(dsn="https://public@example.invalid/1", before_send=keep)
+    try:
+        r = await boom_client.get(BOOM_PATH)
+    finally:
+        sentry_sdk.init()  # DSN 없이 다시 초기화 = 끔
+    assert r.status_code == 500, r.text
+
+    # 보낸 것은 1개이고, 그것은 예외다 (로그 메시지가 아니다)
+    assert len(sent) == 1, [e.get("logentry") or e.get("exception", {}).get("values", [{}])[-1].get("type") for e in sent]
+    assert sent[0]["exception"]["values"][-1]["type"] == "RuntimeError"
+
+
 # 명세 3: 받은 X-Request-ID 가 너무 길거나 줄바꿈이 섞여 있으면 → 버리고 새로 만든다
 @pytest.mark.parametrize(
     "sent",
