@@ -7,6 +7,7 @@ import time
 from uuid import uuid4
 
 import sentry_sdk
+from sentry_sdk.integrations.logging import ignore_logger
 from starlette.middleware.base import BaseHTTPMiddleware
 from starlette.requests import Request
 from starlette.responses import Response
@@ -15,6 +16,11 @@ from app.core.exceptions import internal_error_response
 from app.core.logging import request_id_var
 
 logger = logging.getLogger("app.request")
+
+# Sentry 는 오류 수준(ERROR) 로그를 전부 이슈로 만든다. 이 로거의 오류 로그 2개("unhandled exception", 500 의 "request")는
+# 아래에서 직접 보내는 예외와 같은 일을 다시 알리는 것이라, 그대로 두면 오류 한 번에 이슈가 여러 개 생긴다.
+# 로그는 그대로 남기고 Sentry 로 가는 것만 뺀다 (예외는 capture_exception 으로 한 번 보낸다)
+ignore_logger("app.request")
 
 # 받은 X-Request-ID 를 그대로 쓰는 조건: 영문·숫자·`.`·`_`·`-` 로 128자 이하.
 # 줄바꿈 같은 문자는 로그 줄 위조에, 아주 긴 값은 로그 부풀리기에 쓰일 수 있어 버리고 새로 만든다
