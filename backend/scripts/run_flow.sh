@@ -224,12 +224,8 @@ if [ -n "$reuse_id" ]; then
   TIME_SLOT_ID="$reuse_id"
   echo "✅ 타임슬롯 재사용: TIME_SLOT_ID=$TIME_SLOT_ID"
 else
-  echo "7) POST /calendars/me/time-slots (create new)"
-  TS_PAYLOAD='{"start_time":"10:00:00","end_time":"11:00:00","weekdays":[0,2,4]}'
-  http_json POST "$BASE_URL/calendars/me/time-slots" "$HOST_TOKEN" "$TS_PAYLOAD"
-  ok_or_die "타임슬롯 생성"
-  TIME_SLOT_ID="$(py_get_id "$BODY_FILE")"
-  echo "✅ 새 타임슬롯 생성: TIME_SLOT_ID=$TIME_SLOT_ID"
+  echo "❌ 타임슬롯이 없습니다. 강사 승인 때 기본 슬롯이 만들어지므로 승인된 강사 계정인지 확인하세요." >&2
+  exit 1
 fi
 export TIME_SLOT_ID
 echo
@@ -258,7 +254,8 @@ echo "8-1) 수강권 발급 (예약하려면 그 강사의 수강권이 있어�
 http_json GET "$BASE_URL/users/me" "$GUEST_TOKEN"
 ok_or_die "게스트 ID 조회"
 GUEST_ID="$(py_get_id "$BODY_FILE")"
-http_json POST "$BASE_URL/instructors/customers/$GUEST_ID/assign" "$HOST_TOKEN"
+GUEST_EMAIL="$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["email"])' "$BODY_FILE")"
+http_json POST "$BASE_URL/users/me/customers" "$HOST_TOKEN" "{\"email\": \"$GUEST_EMAIL\"}"
 ok_or_die "담당 고객 등록"
 http_json POST "$BASE_URL/passes/types" "$HOST_TOKEN" '{"name": "[TEST] 10회권", "duration_hours": 1, "session_count": 10}'
 ok_or_die "수강권 상품 생성"

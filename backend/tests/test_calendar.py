@@ -218,9 +218,13 @@ async def test_customer_cannot_manage_blocks(client):
 # ── 슬롯 전역 ON/OFF (의도된 전역 설정) ───────────────────────
 
 @pytest.mark.asyncio
-async def test_slot_deactivation_applies_to_every_date(instructor_client, instructor_id, my_calendar):
+async def test_slot_deactivation_applies_to_every_date(
+    instructor_client, instructor_id, my_calendar, db_conn_and_sessionmaker: async_sessionmaker[AsyncSession]
+):
     _, slot_a, slot_b = my_calendar
-    r = await instructor_client.patch(f"/calendars/me/time-slots/{slot_a}", json={"is_active": False})
-    assert r.status_code == 200, r.text
+    # 슬롯을 끄는 API 는 없다. 꺼진 슬롯(is_active = false)이 모든 날짜에서 빠지는 규칙만 확인한다
+    async with db_conn_and_sessionmaker() as session:
+        await session.execute(text("update public.time_slots set is_active = false where id = :s"), {"s": slot_a})
+        await session.commit()
     assert await _available_slot_ids(instructor_client, instructor_id, DAY) == [slot_b]
     assert await _available_slot_ids(instructor_client, instructor_id, NEXT_WEEK) == [slot_b]

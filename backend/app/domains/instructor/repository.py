@@ -156,39 +156,6 @@ class InstructorRepository:
             result.append((u, specialties))
         return result
 
-    # 고객 조회·담당 등록
-
-    # 전화번호로 고객 찾기
-    async def lookup_customer_by_phone(self, phone: str) -> tuple[User, Optional[str]]:
-        customer = (
-            await self.session.execute(
-                select(User).where(and_(User.phone == phone, User.role == "CUSTOMER", User.is_active == True))  # noqa: E712
-            )
-        ).scalar_one_or_none()
-        if not customer:
-            raise HTTPException(status_code=404, detail="해당 전화번호로 등록된 고객을 찾을 수 없습니다.")
-        manager_name = None
-        if customer.manager_id:
-            manager_name = (
-                await self.session.execute(select(User.display_name).where(User.id == customer.manager_id))
-            ).scalar_one_or_none()
-        return customer, manager_name
-
-    async def assign_customer(self, customer_id: UUID, instructor_id: UUID) -> None:
-        """담당 강사가 없는 고객(또는 이미 내 고객)만 담당으로 등록"""
-        customer = (
-            await self.session.execute(select(User).where(and_(User.id == customer_id, User.is_active == True)))  # noqa: E712
-        ).scalar_one_or_none()
-        if not customer:
-            raise HTTPException(status_code=404, detail="고객을 찾을 수 없습니다.")
-        if customer.role != "CUSTOMER":
-            raise HTTPException(status_code=400, detail="고객 계정만 담당 등록할 수 있습니다.")
-        if customer.manager_id and customer.manager_id != instructor_id:
-            raise HTTPException(status_code=409, detail="이미 다른 강사의 담당 고객입니다. 고객 동의 후 변경할 수 있습니다.")
-        customer.manager_id = instructor_id
-        self.session.add(customer)
-        await self.session.commit()
-
     # 통계
 
     async def _status_counts(self, *where) -> dict[str, int]:

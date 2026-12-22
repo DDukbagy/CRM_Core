@@ -391,22 +391,11 @@ async def test_calendar_and_time_slot_management(world, guest_pass):
     assert r.status_code == 200 and r.json()["description"] == "새 설명"
     assert (await host.get(f"/calendars/{uuid.uuid4()}")).status_code == 404
 
-    assert (await host.post("/calendars/me/time-slots", json={"start_time": "12:00", "end_time": "11:00", "weekdays": [0]})).status_code == 400
-    assert (await host.post("/calendars/me/time-slots", json={"start_time": "12:00", "end_time": "13:00", "weekdays": [7]})).status_code == 400
-    r = await host.post("/calendars/me/time-slots", json={"start_time": "12:00", "end_time": "13:00", "weekdays": [0, 2]})
-    assert r.status_code == 201
-    new_slot = r.json()["id"]
-
-    r = await host.patch(f"/calendars/me/time-slots/{new_slot}", json={"end_time": "14:00"})
-    assert r.status_code == 200 and r.json()["end_time"].startswith("14:00")
-    assert (await host.patch(f"/calendars/me/time-slots/{new_slot}", json={"end_time": "11:00"})).status_code == 400
-    r = await host.patch(f"/calendars/me/time-slots/{new_slot}/weekdays", json={"weekdays": [1]})
+    # 슬롯은 강사 승인 때 만들어진 것을 쓴다 (추가·수정·삭제 API 는 없다). 요일만 바꿀 수 있다
+    r = await host.patch(f"/calendars/me/time-slots/{ids['slot_b']}/weekdays", json={"weekdays": [1]})
     assert r.status_code == 200 and r.json()["weekdays"] == [1]
-    assert (await act("rival").patch(f"/calendars/me/time-slots/{new_slot}/weekdays", json={"weekdays": [1]})).status_code == 403
+    assert (await act("rival").patch(f"/calendars/me/time-slots/{ids['slot_b']}/weekdays", json={"weekdays": [1]})).status_code == 403
 
-    assert (await act("host").delete(f"/calendars/me/time-slots/{new_slot}")).status_code == 204
-    await _book(act, ids)
-    assert (await act("host").delete(f"/calendars/me/time-slots/{ids['slot_a']}")).status_code == 409  # 예약 있는 슬롯
     listed = (await act("guest").get(f"/calendars/{ids['host']}/time-slots")).json()
     assert {s["id"] for s in listed} == {ids["slot_a"], ids["slot_b"]}
 

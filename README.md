@@ -4,12 +4,11 @@
 
 **골프 레슨 CRM** — 강사·고객·관리자를 하나의 플랫폼으로 연결합니다
 
-예약 · 수강권 · 레슨노트 · 채팅 · 매출 분석을 한 백엔드와 세 개의 클라이언트(웹, 고객 앱, 강사 앱)로 제공합니다
+예약 · 수강권 · 레슨노트 · 채팅 · 매출 분석을 한 백엔드와 두 개의 앱(고객 앱, 강사 앱)으로 제공합니다
 
 ![FastAPI](https://img.shields.io/badge/FastAPI-009688?logo=fastapi&logoColor=white)
 ![PostgreSQL](https://img.shields.io/badge/PostgreSQL-4169E1?logo=postgresql&logoColor=white)
 ![Supabase](https://img.shields.io/badge/Supabase-3FCF8E?logo=supabase&logoColor=white)
-![Next.js](https://img.shields.io/badge/Next.js_16-000000?logo=nextdotjs&logoColor=white)
 ![Expo](https://img.shields.io/badge/Expo_54-000020?logo=expo&logoColor=white)
 ![Docker](https://img.shields.io/badge/Docker-2496ED?logo=docker&logoColor=white)
 ![GitHub Actions](https://img.shields.io/badge/GitHub_Actions-2088FF?logo=githubactions&logoColor=white)
@@ -37,7 +36,6 @@
 
 | 클라이언트 | 링크 | 들어가는 방법 |
 |---|---|---|
-| 관리자·강사 웹 | [crm-core-demo-web.vercel.app](https://crm-core-demo-web.vercel.app) | 강사: 이메일 칸에 `demo-instructor` · 관리자: 아래 "관리자 로그인"에서 `admin@test.com` / `password` |
 | 고객 앱 (브라우저) | [crm-core-demo-customer.vercel.app](https://crm-core-demo-customer.vercel.app) | 이메일 칸에 `demo-customer1` 또는 `demo-customer2` |
 | 강사 앱 (브라우저) | [crm-core-demo-instructor.vercel.app](https://crm-core-demo-instructor.vercel.app) | 이메일 칸에 `demo-instructor` |
 
@@ -45,13 +43,13 @@
 
 **둘러보기 추천 순서**
 1. 고객 앱 `demo-customer1` → 홈(수강권 남은 횟수) · 달력에서 예약 신청 · 레슨노트 · 채팅
-2. 강사 앱 또는 웹 `demo-instructor` → 처리함에서 방금 온 신청을 열어 수업 내용을 고르고 확정 → 오늘 일정에서 완료 처리 → 레슨노트 작성
-3. 웹 `demo-instructor` → 매출 분석 · 프로모션 만들기 → 고객 앱 수강권 탭에서 확인
+2. 강사 앱 `demo-instructor` → 처리함에서 방금 온 신청을 열어 수업 내용을 고르고 확정 → 오늘 일정에서 완료 처리 → 레슨노트 작성
+3. 강사 앱 `demo-instructor` → 더보기에서 매출 · 운영 현황(매출 분석, 진행 중 프로모션) 확인
 
 > - 데모 전용 DB 입니다. 누구나 같은 계정으로 들어오므로 데이터가 바뀌어 있을 수 있습니다.
 > - 무료 호스팅이라 첫 접속은 30초~1분 걸릴 수 있습니다.
 > - 브라우저 버전에서는 사진 스캔 → PDF, 푸시 알림이 동작하지 않습니다.
-> - 배포 구성: 백엔드 Render · 웹·앱 Vercel · DB·인증 Supabase ([`docs/operations/demo-deploy.md`](docs/operations/demo-deploy.md))
+> - 배포 구성: 백엔드 Render · 앱 Vercel · DB·인증 Supabase ([`docs/operations/demo-deploy.md`](docs/operations/demo-deploy.md))
 
 ---
 
@@ -59,7 +57,8 @@
 
 골프 강사 한 명이 고객을 등록하고, 레슨을 예약받고, 수강권과 매출을 관리하는 흐름을 하나로 묶었습니다.
 직접 가입하는 절차가 없습니다. 고객은 강사가, 강사는 관리자가 등록하고, 등록된 사람은 그 이메일로 인증 코드를 받아 들어옵니다.
-고객은 앱으로 예약하고 레슨 기록을 보며, 강사는 앱으로 현장 업무를, 웹으로 관리·분석 업무를 합니다.
+고객은 앱으로 예약하고 레슨 기록을 보며, 강사는 앱으로 신청 처리·일정·레슨노트·매출 확인을 합니다.
+강사 계정 등록, 프로모션 만들기 같은 관리 기능은 화면 없이 백엔드 API 로만 있습니다.
 
 ### 고객 앱 — `apps/customer`
 
@@ -97,23 +96,9 @@
 
 **스택**: Expo 54 · React Native · Expo Router · Supabase Auth · expo-image-picker · expo-print · expo-document-picker · expo-video · react-native-calendars · Sentry
 
-### 관리자·강사 웹 — `frontend`
-
-넓은 화면이 필요한 관리·분석 업무를 위한 웹입니다. 로그인한 역할에 따라 강사 화면과 관리자 화면으로 나뉩니다.
-
-| 기능 | 내용 |
-|---|---|
-| 강사: 운영 | 처리함(신청 목록 + 상세에서 확정·거절·취소 처리, 오늘 예약 완료·노쇼), 고객 관리, 스케줄 슬롯, 게시물, 레슨노트 |
-| 강사: 매출 분석 | 최근 6개월 월별 매출, 결제수단·수강권별 합계, 고객·수강권 현황 |
-| 강사: 프로모션 | 수강권 할인(비율·금액)·이벤트 만들기·중지·삭제 → 고객 앱 수강권 탭에 표시 *(프로토타입)* |
-| 관리자 | 계정 등록(강사), 예약 관리(완료된 예약 되돌리기: 취소 + 수강권 1회 복구), 강사 관리 · 시스템 관리 · 영업/통계 *(준비 중)* |
-| 공개 페이지 | 이용약관 · 개인정보처리방침 (`/legal/terms`, `/legal/privacy`) |
-
-**스택**: Next.js 16 (App Router) · React 19 · Tailwind CSS · axios · Supabase Auth (HttpOnly 쿠키 세션, 서버 액션 로그인) · `/api` 프록시 · 보안 헤더(CSP)
-
 ### 백엔드 — `backend`
 
-세 클라이언트가 같은 API 계약을 쓰는 단일 백엔드입니다. 예약 상태 전환, 수강권 차감, 휴무 규칙, 거래 기록 보존 같은 규칙을 모두 여기서 처리합니다.
+두 앱이 같은 API 계약을 쓰는 단일 백엔드입니다. 예약 상태 전환, 수강권 차감, 휴무 규칙, 거래 기록 보존 같은 규칙을 모두 여기서 처리합니다.
 
 **스택**: FastAPI (async) · SQLModel · PostgreSQL (asyncpg, 커넥션 풀) · Alembic · Supabase JWT 검증 + RBAC · AWS S3 서명 URL · slowapi · Sentry · 구조화 로그(JSON, 요청 ID) · pytest (326개) · Docker (멀티 스테이지 빌드, 일반 사용자 실행)
 
@@ -124,18 +109,15 @@
 ```mermaid
 flowchart LR
     subgraph Clients
-        W["관리자·강사 웹<br/>Next.js"]
         C["고객 앱<br/>Expo"]
         I["강사 앱<br/>Expo"]
     end
     SA["Supabase Auth"]
-    P["/api 프록시<br/>(Next.js 서버)"]
     B["FastAPI 백엔드<br/>JWT 검증 · RBAC"]
     DB[("PostgreSQL<br/>Supabase")]
     S3[("AWS S3<br/>미디어 · PDF")]
 
-    W & C & I -- 로그인 --> SA
-    W --> P --> B
+    C & I -- 로그인 --> SA
     C & I -- Bearer 토큰 --> B
     B --> DB
     B -- 서명 URL --> S3
@@ -144,22 +126,20 @@ flowchart LR
 ```text
 CRM_Core/
 ├── backend/          # FastAPI 백엔드 (도메인별 models · schemas · router · repository)
-├── frontend/         # 관리자·강사용 웹 (Next.js)
 ├── apps/customer/    # 고객 모바일 앱 (Expo React Native)
 ├── apps/instructor/  # 강사 모바일 앱 (Expo React Native)
-├── packages/         # 공통 패키지 (api, ui — 예정)
 └── docs/             # 운영 문서 · 요구사항 · 포트폴리오
 ```
 
 **설계 원칙**
 - 백엔드는 도메인 단위로 나누고, router 는 요청 파싱·권한 확인·응답 변환만, 규칙과 상태 변경은 repository 에 둔다
-- 웹은 브라우저가 백엔드를 직접 부르지 않고 `/api/[...path]` 프록시만 거친다. 앱은 `lib/api.ts` 가 토큰을 붙인다
+- 앱의 API 호출은 각 앱의 `lib/api.ts` 한 곳을 거치고, 여기서 토큰을 붙인다
 - 결제·수강권 같은 거래 데이터는 회원 탈퇴 후에도 5년 보존한다 (개인정보만 삭제)
 
 ### 인증 흐름
 
 1. 등록: 고객은 강사가, 강사는 관리자가 이메일로 등록한다 (직접 가입 없음)
-2. 로그인: 등록된 이메일로 받은 인증 코드로 Supabase Auth 세션 발급 (관리자는 웹에서 이메일 + 비밀번호)
+2. 로그인: 등록된 이메일로 받은 인증 코드로 Supabase Auth 세션 발급
 3. 백엔드에서 Supabase JWT 검증 (Supabase 검증이 안 될 때만 쓰는 긴급 폴백: HS256 로컬 JWT, 평소에는 꺼 둠)
 4. 최초 로그인 시 등록된 정보와 역할로 유저 생성. 등록 없이 인증 코드로 들어온 계정은 거부
 5. RBAC 역할 검증 (`CUSTOMER` · `INSTRUCTOR` · `CONTENT_MANAGER` · `ADMIN`) — 권한이 없으면 `/forbidden`
@@ -172,13 +152,12 @@ CRM_Core/
 |------|------|
 | 백엔드 | FastAPI · SQLModel · PostgreSQL (AsyncPG) · Alembic · Poetry · slowapi · Sentry |
 | 컨테이너 | Docker 멀티 스테이지 빌드(실행 이미지 1.35GB → 401MB, 일반 사용자 실행) · Docker Compose(`docker compose up` 으로 DB → 마이그레이션 → 백엔드) |
-| 테스트 | pytest 326개(동시 요청을 강제로 겹치게 하는 테스트 포함) · Playwright(웹 e2e, 화면 점검) · Locust(부하 테스트) |
+| 테스트 | pytest 326개(동시 요청을 강제로 겹치게 하는 테스트 포함) · Playwright(화면 점검) · Locust(부하 테스트) |
 | CI | GitHub Actions — 바뀐 폴더만 검사, 백엔드는 배포 이미지를 빌드해 그 안에서 마이그레이션·모델 검사·테스트 실행 |
-| 관리자·강사 웹 | Next.js 16 · React 19 · Supabase Auth · axios · Tailwind CSS |
 | 고객 앱 · 강사 앱 | Expo 54 · React Native · Expo Router · Supabase Auth · Sentry |
 | 인증 | Supabase Auth 이메일 인증 코드 · JWT 검증 · RBAC · HS256 로컬 JWT (긴급 폴백, 평소 꺼 둠) |
 | 파일 저장소 | AWS S3 (비공개 버킷 + 서명 URL) — 게시물 미디어 · 레슨노트 PDF |
-| 배포 | AWS Copilot (환경별 Manifest + Addon) · 데모: Render(백엔드) · Vercel(웹·앱) |
+| 배포 | AWS Copilot (환경별 Manifest + Addon) · 데모: Render(백엔드) · Vercel(앱) |
 
 ---
 
@@ -192,7 +171,7 @@ CRM_Core/
 | `users` | 사용자 관리 · RBAC · 담당 강사 지정 · 회원 탈퇴(기록 보존) |
 | `instructor` | 강사 승인 · 담당 고객 등록 · 공개 프로필 · 매출·운영 대시보드 |
 | `calendar` | 캘린더 · 타임슬롯 · 휴무(정기·임시·날짜별 열기/닫기) · 예약 가능 시간 |
-| `booking` | 레슨 예약 신청 · 확정·거절·취소·완료·노쇼 · 수강권 차감 · 일괄 완료 · 지난 예약 자동 정리 · 완료 되돌리기 |
+| `booking` | 레슨 예약 신청 · 확정·거절·취소·완료·노쇼 · 수강권 차감 · 일괄 완료 · 지난 예약 자동 정리 |
 | `lesson_notes` | 레슨노트 (글 · 스캔 PDF, 고객별) · 예약에 연결해 저장하면 레슨 완료 |
 | `passes` | 수강권 상품 · 발급 · 사용 관리 |
 | `payment` | 결제 기록 · 상태 관리 (5년 보존) |
@@ -200,7 +179,7 @@ CRM_Core/
 | `posts` | 게시물(홍보·공지·커뮤니티) · 댓글 · 좋아요 · 미디어 |
 | `notifications` | 알림 (댓글·좋아요 등) |
 | `chat` | 고객–강사 1:1 채팅 (문의하기) |
-| `matching` | 강사 매칭 신청 API · 모임 찾기(예정) |
+| `matching` | 강사 매칭 신청 API (연결된 화면 없음) |
 
 ---
 
@@ -212,7 +191,7 @@ CRM_Core/
 
 ```bash
 docker compose up        # DB → 마이그레이션 → 백엔드. API 문서: http://localhost:8000/docs
-make dockup AUTH=1       # 로컬 전용 가짜 인증 서버도 함께 (앱·웹에서 로그인까지. 인증 코드 123456)
+make dockup AUTH=1       # 로컬 전용 가짜 인증 서버도 함께 (앱에서 로그인까지. 인증 코드 123456)
 make docktest            # 테스트 이미지 안에서 마이그레이션 → 모델 검사 → pytest (CI 와 같은 명령)
 make dockdown            # 내리기
 ```
@@ -220,15 +199,14 @@ make dockdown            # 내리기
 **개발용으로 띄우기** — 각 폴더의 env 파일이 필요합니다.
 
 ```bash
-make check   # 외부 서비스 없이 전체 검증 (로컬 DB 테스트 + 웹 lint·타입 + 두 앱 타입)
+make check   # 외부 서비스 없이 전체 검증 (로컬 DB 테스트 + 두 앱 타입)
 
 make api     # 백엔드 (backend/.env)
-make web     # 관리자·강사 웹 (http://localhost:3000)
 make cweb    # 고객 앱 (브라우저)
 make iweb    # 강사 앱 (브라우저, 포트 8082)
 ```
 
-> env 파일은 폴더마다 따로 둡니다 (`backend/.env`, `frontend/.env.local`, `apps/customer/.env`, `apps/instructor/.env`). Expo 앱은 상위 디렉터리의 `.env` 를 읽지 않습니다. 변수 이름과 구하는 곳은 [`docs/operations/env-setup.md`](docs/operations/env-setup.md).
+> env 파일은 폴더마다 따로 둡니다 (`backend/.env`, `apps/customer/.env`, `apps/instructor/.env`). Expo 앱은 상위 디렉터리의 `.env` 를 읽지 않습니다. 변수 이름과 구하는 곳은 [`docs/operations/env-setup.md`](docs/operations/env-setup.md).
 
 ---
 
@@ -241,7 +219,7 @@ make iweb    # 강사 앱 (브라우저, 포트 8082)
 | 단계 | 내용 |
 |---|---|
 | 1. 개발 | 작업 브랜치 (`feat/*` · `fix/*` · `refactor/*` · `docs/*` · `wip/*`) → `staging` 대상 PR |
-| 2. CI | 바뀐 폴더만 검사: 백엔드(이미지를 빌드해 그 안에서 마이그레이션·모델 검사·테스트, 실행 이미지가 일반 사용자로 뜨는지 확인) · 웹 린트/빌드 · 두 앱 타입 검사 |
+| 2. CI | 바뀐 폴더만 검사: 백엔드(이미지를 빌드해 그 안에서 마이그레이션·모델 검사·테스트, 실행 이미지가 일반 사용자로 뜨는지 확인) · 두 앱 타입 검사 |
 | 3. 스테이징 | `staging` merge → **deploy-staging** 자동 실행 → 성공 시 "Release: Staging → Main" PR 자동 생성 (AWS 중단 중에는 `make gitpr`) |
 | 4. 운영 | Release PR 확인 후 merge → **deploy-prod** 자동 실행 |
 
@@ -277,7 +255,7 @@ make check     # PR 전 전체 검증
 | 동시에 온 요청이 수강권을 두 번 깎지 않는가 | 두 요청이 같은 예약을 읽은 뒤 함께 진행하도록 강제하는 테스트 (우연에 맡기지 않음) |
 | 테스트가 정말 버그를 잡는가 | 핵심 규칙 25개를 일부러 망가뜨려 테스트가 실패하는지 확인 (변이 점검) |
 | 부하에서 어디가 막히는가 | Locust 로 100명 부하, 커넥션 풀 크기를 측정으로 결정 |
-| 화면이 실제로 동작하는가 | Playwright 로 웹·앱을 브라우저에서 조작 (`tools/ui-check/`, `frontend/e2e/`) |
+| 화면이 실제로 동작하는가 | Playwright 로 앱을 브라우저에서 조작 (`tools/ui-check/`) |
 
 **운영 원칙**
 - CI 실패 상태에서 merge 금지, Staging 확인 없이 Prod 배포 금지
@@ -299,7 +277,6 @@ make migcheck   # 마이그레이션 차이 확인 (읽기 전용)
 | 문서 | 내용 |
 |------|------|
 | [`backend/README.md`](backend/README.md) | 백엔드 개발 가이드 |
-| [`frontend/README.md`](frontend/README.md) | 관리자·강사 웹 개발 가이드 |
 | [`apps/customer/README.md`](apps/customer/README.md) | 고객 앱 개발 가이드 |
 | [`apps/instructor/README.md`](apps/instructor/README.md) | 강사 앱 개발 가이드 |
 | [`docs/operations/`](docs/operations/) | 개발 Runbook · env 설정 · 데모 배포 · PG 연동 방법 · 트러블슈팅 |

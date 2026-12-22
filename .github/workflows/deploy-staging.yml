@@ -29,14 +29,9 @@ jobs:
     uses: ./.github/workflows/backend-CI.yml
     secrets: inherit
 
-  # Frontend CI 참조
-  frontend-check:
-    uses: ./.github/workflows/frontend-CI.yml
-    secrets: inherit
-
   # 배포
   deploy:
-    needs: [root-check, backend-check, frontend-check]
+    needs: [root-check, backend-check]
     name: 🚀 Deploy (Staging)
     runs-on: ubuntu-latest
     environment: staging
@@ -94,7 +89,7 @@ jobs:
   # 작업브랜치 동기화 (deploy 성공/실패 무관하게 항상 실행)
   sync:
     name: 🔄 Sync source branch with staging
-    needs: [backend-check, frontend-check]
+    needs: [backend-check]
     if: always()
     runs-on: ubuntu-latest
 
