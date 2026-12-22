@@ -1,18 +1,20 @@
 # 결제 저장소: 수동 결제 등록, 역할별 목록, 보존 기간, 상태 변경
 from typing import Optional
-from uuid import UUID
+from uuid import UUID, uuid4
 
 from fastapi import HTTPException
 from sqlalchemy import delete, func
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlmodel import select
 
+from app.core import toss
 from app.core.auth.deps import CurrentUser
 from app.core.logging import log_event
 from app.core.retention import RECORD_RETENTION_YEARS, retention_cutoff
 from app.domains.passes.repository import PassRepository
 from app.domains.payment.models import Payment
-from app.domains.payment.schemas import PaymentCreate
+from app.domains.payment.schemas import PaymentCreate, TossConfirm, TossOrderRead
+from app.domains.promotions.repository import PromotionRepository
 from app.domains.users.models import User
 
 VALID_METHODS = {"TOSS", "KAKAO", "NAVER", "CASH", "TRANSFER"}
@@ -56,6 +58,84 @@ class PaymentRepository:
             status="COMPLETED",
             pg_payment_id=data.pg_payment_id,
         )
+        self.session.add(payment)
+        await self.session.commit()
+        await self.session.refresh(payment)
+        log_event("payment.created", payment_id=str(payment.id), actor_id=str(user.id), customer_id=str(payment.customer_id),
+                  customer_pass_id=payment.customer_pass_id, amount=payment.amount, method=payment.method)
+        return payment
+
+    # 앱 결제 (토스페이먼츠): 주문 만들기 → 결제창 → 승인
+
+    async def create_toss_order(self, pass_type_id: int, user: CurrentUser) -> TossOrderRead:
+        """결제 대기(PENDING) 기록을 만들고 결제창에 넘길 값을 돌려준다.
+
+        금액은 서버가 정한다 (정가 또는 진행 중인 할인가). 승인 때 이 금액과 다르면 거절한다.
+        """
+        if not toss.is_configured():
+            raise HTTPException(status_code=503, detail="결제가 설정되지 않았습니다.")
+        customer = await self.session.get(User, UUID(str(user.id)))
+        if not customer:
+            raise HTTPException(status_code=404, detail="고객을 찾을 수 없습니다.")
+        pt = await PassRepository(self.session).get_purchasable_type(pass_type_id, customer)
+        amount = await PromotionRepository(self.session).price_for(pt)
+        if not amount or amount <= 0:
+            raise HTTPException(status_code=400, detail="가격이 정해지지 않은 수강권 상품입니다. 강사에게 문의해 주세요.")
+
+        payment = Payment(
+            customer_id=customer.id, pass_type_id=pt.id, order_id=f"crm-{uuid4().hex}",
+            amount=amount, method="TOSS", status="PENDING",
+        )
+        self.session.add(payment)
+        await self.session.commit()
+        await self.session.refresh(payment)
+        log_event("payment.order_created", payment_id=str(payment.id), actor_id=str(user.id), pass_type_id=pt.id, amount=amount)
+        return TossOrderRead(order_id=payment.order_id, order_name=pt.name, amount=amount, customer_key=str(customer.id))
+
+    async def confirm_toss(self, data: TossConfirm, user: CurrentUser) -> Payment:
+        """토스에 승인을 요청하고, 승인되면 결제 완료 + 수강권 발급을 한 트랜잭션으로 저장한다.
+
+        - 주문 행을 잠근 채 승인한다: 같은 주문의 승인 요청이 겹쳐도 수강권은 한 번만 발급된다
+        - 이미 완료된 주문은 그대로 돌려준다 (성공 화면 새로고침)
+        - 토스가 거절하면 FAILED. 토스에 닿지 못한 경우는 결제 여부를 모르므로 PENDING 으로 둔다
+        """
+        if not toss.is_configured():
+            raise HTTPException(status_code=503, detail="결제가 설정되지 않았습니다.")
+        payment = (await self.session.execute(
+            select(Payment)
+            .where(Payment.order_id == data.order_id, Payment.customer_id == UUID(str(user.id)))
+            .with_for_update()
+            .execution_options(populate_existing=True)
+        )).scalar_one_or_none()
+        if not payment:
+            raise HTTPException(status_code=404, detail="주문을 찾을 수 없습니다.")
+        if payment.status == "COMPLETED":
+            return payment
+        if payment.status != "PENDING":
+            raise HTTPException(status_code=409, detail="이미 실패 처리된 주문입니다. 다시 결제해 주세요.")
+        if data.amount != payment.amount:
+            raise HTTPException(status_code=400, detail="결제 금액이 주문과 다릅니다.")
+
+        try:
+            result = await toss.confirm_payment(data.payment_key, payment.order_id, payment.amount)
+        except toss.TossError as exc:
+            if exc.retryable:
+                raise HTTPException(status_code=502, detail=exc.message)
+            payment.status = "FAILED"
+            self.session.add(payment)
+            await self.session.commit()
+            log_event("payment.failed", payment_id=str(payment.id), actor_id=str(user.id), code=exc.code)
+            raise HTTPException(status_code=400, detail={"error": exc.code, "message": exc.message})
+        if result.get("status") != toss.TOSS_DONE or result.get("totalAmount") != payment.amount:
+            # 승인은 됐는데 우리가 기대한 결제가 아니다: 사람이 확인해야 하므로 수강권을 내주지 않는다
+            log_event("payment.unexpected_result", payment_id=str(payment.id), actor_id=str(user.id),
+                      status=str(result.get("status")), total=result.get("totalAmount"))
+            raise HTTPException(status_code=502, detail="결제 결과를 확인하지 못했습니다. 강사에게 문의해 주세요.")
+
+        customer_pass = await PassRepository(self.session).issue_for_payment(payment.pass_type_id, payment.customer_id, payment.amount)
+        payment.status = "COMPLETED"
+        payment.pg_payment_id = data.payment_key
+        payment.customer_pass_id = customer_pass.id
         self.session.add(payment)
         await self.session.commit()
         await self.session.refresh(payment)

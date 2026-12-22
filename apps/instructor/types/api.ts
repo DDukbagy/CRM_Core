@@ -87,6 +87,8 @@ export interface PaymentRead {
   method: string;
   status: string;
   pg_payment_id: string | null;
+  pass_type_id: number | null;   // 앱 결제(토스)로 산 상품
+  order_id: string | null;       // 앱 결제 주문번호 (수동 기록에는 없다)
   created_at: string;
   updated_at: string;
 }

@@ -26,10 +26,36 @@ class PaymentRead(BaseModel):
     method: str
     status: str
     pg_payment_id: Optional[str] = None
+    pass_type_id: Optional[int] = None
+    order_id: Optional[str] = None
     created_at: datetime
     updated_at: datetime
 
     model_config = ConfigDict(from_attributes=True)
+
+
+class TossOrderCreate(BaseModel):
+    """앱 결제 시작: 살 수강권 상품만 보낸다 (금액은 서버가 정한다)"""
+    pass_type_id: int
+
+    model_config = ConfigDict(extra="forbid")
+
+
+class TossOrderRead(BaseModel):
+    """결제창을 띄울 때 필요한 값"""
+    order_id: str
+    order_name: str
+    amount: int
+    customer_key: str
+
+
+class TossConfirm(BaseModel):
+    """결제창이 성공 주소로 돌려준 값 그대로"""
+    payment_key: str
+    order_id: str
+    amount: int
+
+    model_config = ConfigDict(extra="forbid")
 
 
 class PaymentStatusUpdate(BaseModel):
