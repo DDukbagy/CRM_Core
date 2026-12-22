@@ -287,10 +287,14 @@ def is_super_admin(user: "CurrentUser") -> bool:
     )
 
 
-def _signed_in_with_email_code(claims: dict) -> bool:
-    """Supabase 토큰의 로그인 방식(amr)이 이메일 인증 코드·링크(otp)인지. 정보가 없으면 비밀번호 로그인으로 본다"""
+# 누구나 스스로 시작할 수 있는 로그인 방식 (Supabase 토큰의 amr.method): 이메일 인증 코드·링크, 소셜 로그인(카카오·구글)
+SELF_SERVICE_METHODS = {"otp", "magiclink", "oauth"}
+
+
+def _signed_in_by_self_service(claims: dict) -> bool:
+    """본인이 스스로 시작한 로그인(이메일 인증 코드·소셜 로그인)인지. 정보가 없으면 비밀번호 로그인으로 본다"""
     methods = claims.get("amr") or []
-    return any(isinstance(m, dict) and m.get("method") in {"otp", "magiclink"} for m in methods)
+    return any(isinstance(m, dict) and m.get("method") in SELF_SERVICE_METHODS for m in methods)
 
 
 # 현재 사용자 조회 (최초 로그인 시 생성)
@@ -314,14 +318,14 @@ async def _get_or_create_user_from_claims(
     # 처음 로그인한 사용자는 여기서 만든다
     if user is None:
         # 고객은 직접 가입하지 않는다: 강사·담당자가 등록해 둔 이메일이면 그 정보로 만들고 담당 강사를 연결한다.
-        # 등록이 없는데 이메일 인증 코드로 들어온 경우는 막는다 (누구나 이메일만으로 계정을 만들 수 없게).
+        # 등록이 없는데 이메일 인증 코드나 소셜 로그인으로 들어온 경우는 막는다 (누구나 스스로 계정을 만들 수 없게).
         # 비밀번호 로그인(운영자가 만든 강사·관리자 계정)은 지금까지처럼 만든다.
         from app.domains.onboarding.repository import CustomerRegistrationRepository
 
         registration = await CustomerRegistrationRepository(session).claim(email)
         # 최고 관리자는 등록해 줄 사람이 없다: 환경변수에 지정한 이메일이면 등록 없이도 만든다 (아래에서 ADMIN 으로 올린다)
         is_bootstrap_admin = bool(email) and (email or "").strip().lower() == _super_admin_targets()[1]
-        if registration is None and _signed_in_with_email_code(claims) and not is_bootstrap_admin:
+        if registration is None and _signed_in_by_self_service(claims) and not is_bootstrap_admin:
             await session.rollback()
             # 앱은 로그인 직후 요청을 여러 개 동시에 보낸다. 다른 요청이 방금 등록을 가져가 회원을 만들었으면 그 회원으로 진행한다
             # (claim 의 UPDATE 는 앞 요청의 commit 을 기다린 뒤 돌아오므로, 여기서 다시 읽으면 만들어진 회원이 보인다)
