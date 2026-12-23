@@ -155,6 +155,30 @@ async def test_spec7_등록되지_않은_이메일은_회원이_되지_않는다
     assert await _user_row(db_conn_and_sessionmaker, sub) is None
 
 
+# 소셜 로그인(카카오·구글)도 이메일 인증 코드와 같은 규칙: 강사가 등록한 이메일만 회원이 된다
+def _oauth_token(sub: str, email: str | None) -> str:
+    return supabase_token(sub, email, amr=[{"method": "oauth", "timestamp": 1}])
+
+
+async def test_소셜_로그인도_등록된_이메일만_회원이_된다(instructor_client, instructor_id, raw_client, db_conn_and_sessionmaker):  # noqa: F811
+    email = _new_email()
+    assert (await instructor_client.post(REG, json=_body(email))).status_code == 201
+    _real_login()
+
+    stranger = str(uuid.uuid4())
+    r = await raw_client.get("/users/me", headers=bearer(_oauth_token(stranger, _new_email())))
+    assert r.status_code == 403, r.text
+    assert await _user_row(db_conn_and_sessionmaker, stranger) is None
+    # 이메일을 주지 않는 소셜 계정(카카오에서 이메일 동의를 안 한 경우)도 등록을 찾을 수 없으므로 막힌다
+    assert (await raw_client.get("/users/me", headers=bearer(_oauth_token(str(uuid.uuid4()), None)))).status_code == 403
+
+    sub = str(uuid.uuid4())
+    r = await raw_client.get("/users/me", headers=bearer(_oauth_token(sub, email)))
+    assert r.status_code == 200, r.text
+    row = await _user_row(db_conn_and_sessionmaker, sub)
+    assert row.role == "CUSTOMER" and row.manager_id == instructor_id and row.display_name == "새고객"
+
+
 # 명세 8. 비밀번호로 로그인한 새 계정(운영자가 만든 강사·관리자 계정)은 → 등록이 없어도 지금까지처럼 만들어진다
 async def test_spec8_비밀번호_로그인은_지금까지처럼_만들어진다(raw_client, db_conn_and_sessionmaker):  # noqa: F811
     sub = str(uuid.uuid4())
