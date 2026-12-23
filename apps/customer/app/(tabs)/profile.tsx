@@ -7,6 +7,7 @@ import { apiFetch } from "@/lib/api";
 import { supabase } from "@/lib/supabase";
 import { unregisterPushToken } from "@/lib/push";
 import type { UserRead } from "@/types/api";
+import GoogleCalendarRow from "@/components/GoogleCalendarRow";
 
 const roleLabel: Record<string, string> = {
   CUSTOMER: "고객",
@@ -117,6 +118,8 @@ export default function ProfileScreen() {
       <Pressable style={s.editBtn} onPress={() => router.push({ pathname: "/edit-profile" as any, params: { user: JSON.stringify(user) } })}>
         <Text style={s.editBtnText}>프로필 수정</Text>
       </Pressable>
+
+      <GoogleCalendarRow />
 
       {/* 로그아웃 */}
       <Pressable style={s.logoutBtn} onPress={handleLogout}>

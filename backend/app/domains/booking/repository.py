@@ -367,6 +367,7 @@ class BookingRepository:
         booking = await self._save(booking)
         _log("booking.confirmed", booking, host)
         await self._push_guest(booking, "예약 확정", f"{booking.topic} ({booking.when}) 예약이 확정되었습니다.")
+        await self._sync_calendar(booking)
         return booking
 
     async def decline(self, booking: Booking, host: CurrentUser, reason: Optional[str]) -> Booking:
@@ -389,6 +390,7 @@ class BookingRepository:
         booking = await self._save(booking)
         _log("booking.cancelled", booking, host)
         await self._push_guest(booking, "예약 취소", f"{booking.topic} ({booking.when}) 예약이 취소되었습니다.")
+        await self._sync_calendar(booking)
         return booking
 
     async def complete(self, booking: Booking, host: CurrentUser) -> Booking:
@@ -466,6 +468,7 @@ class BookingRepository:
         booking = await self._save(booking)
         _log("booking.cancel_request_approved", booking, host)
         await self._push_guest(booking, "취소 승인", f"{booking.topic} ({booking.when}) 취소 신청이 승인되었습니다.")
+        await self._sync_calendar(booking)
         return booking
 
     async def reject_cancel(self, booking: Booking, host: CurrentUser) -> Booking:
@@ -621,6 +624,12 @@ class BookingRepository:
         )
 
     # 고객에게 푸시 알림 (알림을 누르면 앱이 booking_id 로 예약 상세를 연다)
+    async def _sync_calendar(self, booking: Booking) -> None:
+        """확정·취소를 강사와 고객의 구글 캘린더에 반영 (연결한 사람만, 실패해도 예약은 그대로)"""
+        from app.domains.google_calendar.repository import GoogleCalendarRepository  # 서로 import 하지 않게 여기서
+
+        await GoogleCalendarRepository(self.session).sync_booking(booking.id)
+
     async def _push_guest(self, booking: Booking, title: str, body: str) -> None:
         await UserRepository(self.session).notify(
             UUID(str(booking.guest_id)), title, body, {"booking_id": booking.id}

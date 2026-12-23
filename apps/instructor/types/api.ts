@@ -271,3 +271,10 @@ export interface ConsentStatus {
   all_agreed: boolean;
   documents: ConsentDocument[];
 }
+
+// 구글 캘린더 연결 상태
+export interface GoogleCalendarStatus {
+  available: boolean;       // 서버에 구글 설정이 있는지
+  connected: boolean;
+  connected_at: string | null;
+}
