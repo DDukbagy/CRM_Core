@@ -145,6 +145,16 @@ migheads: ## Show heads
 migcheck: ## Check models vs DB (alembic check, read-only)
 	@cd backend && poetry run alembic check
 
+##@ 데모 DB 마이그레이션 (backend/.env 의 DEMO_DATABASE_URL 대상, 기본 DATABASE_URL 은 그대로)
+.PHONY: demomigcur
+demomigcur: ## Show the demo DB's current migration (read-only)
+	@bash backend/scripts/demo_migrate.sh current
+
+.PHONY: demomigup
+demomigup: ## Upgrade the demo DB to head (usage: make demomigup REF=<demo project ref>)
+	@$(call require_var,REF)
+	@DEMO_PROJECT_REF=$(REF) bash backend/scripts/demo_migrate.sh upgrade
+
 ##@ Docker (backend/Dockerfile, compose.yaml)
 .PHONY: dockup
 dockup: ## Start DB + migrations + backend with one command (http://localhost:8000, local dummy values). AUTH=1 adds the mock auth server
