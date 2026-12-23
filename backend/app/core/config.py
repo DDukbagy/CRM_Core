@@ -39,6 +39,8 @@ class Settings(BaseSettings):
     LOCAL_JWT_FALLBACK_ENABLED: bool = False
     # 예약 실행(하루 한 번 도는 자동 정리)이 내부 주소를 부를 때 보내는 비밀 값. 비어 있으면 그 주소는 닫혀 있다
     CRON_SECRET: SecretStr | None = None
+    # 토스페이먼츠 시크릿 키 (test_sk_... / live_sk_...). 없으면 앱 결제 API 는 503
+    TOSS_SECRET_KEY: SecretStr | None = None
 
     # Super Admin
     SUPER_ADMIN_USER_ID: str | None = None

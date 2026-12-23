@@ -131,6 +131,29 @@ class PassRepository:
                   sessions_total=cp.sessions_total)
         return cp
 
+    async def get_purchasable_type(self, pass_type_id: int, customer: User) -> LessonPassType:
+        """고객이 앱에서 살 수 있는 상품: 담당 강사가 판매 중인 것만"""
+        pt = await self.session.get(LessonPassType, pass_type_id)
+        if not pt or pt.instructor_id != customer.manager_id:
+            raise HTTPException(status_code=404, detail="수강권 상품을 찾을 수 없습니다.")
+        if not pt.is_active:
+            raise HTTPException(status_code=400, detail="판매가 중지된 수강권 상품입니다.")
+        return pt
+
+    async def issue_for_payment(self, pass_type_id: int, customer_id: UUID, price_paid: int) -> CustomerPass:
+        """결제가 승인된 상품으로 수강권 발급 (commit 은 호출한 쪽에서: 결제 완료 표시와 한 트랜잭션)"""
+        pt = await self.session.get(LessonPassType, pass_type_id)
+        if not pt:
+            raise HTTPException(status_code=409, detail="결제한 수강권 상품이 없어졌습니다. 강사에게 문의해 주세요.")
+        cp = CustomerPass(
+            pass_type_id=pt.id, customer_id=customer_id, instructor_id=pt.instructor_id, pass_name=pt.name,
+            duration_hours=pt.duration_hours, sessions_total=pt.session_count, sessions_used=0,
+            price_paid=price_paid, status="ACTIVE", note="앱 결제",
+        )
+        self.session.add(cp)
+        await self.session.flush()
+        return cp
+
     async def get_own_customer_pass(self, customer_pass_id: int, instructor_id: UUID) -> CustomerPass:
         cp = await self.session.get(CustomerPass, customer_pass_id)
         if not cp:

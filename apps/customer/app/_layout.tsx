@@ -100,6 +100,8 @@ export default function RootLayout() {
       <Stack.Screen name="booking/[id]" options={{ title: "예약 상세" }} />
       <Stack.Screen name="legal/[key]" options={{ title: "", headerBackTitle: "뒤로" }} />
       <Stack.Screen name="edit-profile" options={{ headerShown: false, animation: "none" }} />
+      <Stack.Screen name="payment/success" options={{ title: "결제" }} />
+      <Stack.Screen name="payment/fail" options={{ title: "결제" }} />
     </Stack>
   );
 }

@@ -4,6 +4,8 @@ import { Ionicons } from "@expo/vector-icons";
 import { View, Text, ScrollView, Pressable, Modal, StyleSheet, ActivityIndicator } from "react-native";
 import { useFocusEffect } from "expo-router";
 import { apiFetch } from "@/lib/api";
+import { appAlert } from "@/lib/alert";
+import { canPayInApp, startPassPayment } from "@/lib/toss";
 import { PassBar } from "@/components/PassBar";
 import type { CustomerPassRead, PassTypeRead, PromotionRead, UserRead } from "@/types/api";
 
@@ -64,6 +66,21 @@ export default function PassesScreen() {
     } finally {
       setLoading(false);
     }
+  }
+
+  // 상품을 누르면 확인 후 토스 결제창으로 넘어간다 (금액은 서버가 정하고, 화면의 값은 안내용)
+  function buy(pt: PassTypeRead, price: number) {
+    appAlert("수강권 결제", `${pt.name} ${price.toLocaleString()}원을 결제할까요?`, [
+      { text: "취소", style: "cancel" },
+      {
+        text: "결제",
+        onPress: () => {
+          startPassPayment(pt.id).catch((e: unknown) =>
+            appAlert("결제를 시작하지 못했습니다", e instanceof Error ? e.message : undefined, [{ text: "확인" }])
+          );
+        },
+      },
+    ]);
   }
 
   const activePass = passes.find(p => p.status === "ACTIVE") ?? null;
@@ -162,9 +179,15 @@ export default function PassesScreen() {
             <Text style={s.noTypesTxt}>등록된 수강권 상품이 없습니다</Text>
           </View>
         ) : (
-          availableTypes.map((pt, idx) => (
-            <View
+          availableTypes.map((pt, idx) => {
+            const promo = promotions.find(pr => pr.pass_type_id === pt.id && pr.discounted_price !== null);
+            const payPrice = promo?.discounted_price ?? pt.price;
+            const payable = canPayInApp() && payPrice !== null && payPrice > 0;
+            return (
+            <Pressable
               key={pt.id}
+              disabled={!payable}
+              onPress={() => buy(pt, payPrice!)}
               style={[
                 s.typeRow,
                 idx === 0 && s.typeRowFirst,
@@ -191,8 +214,12 @@ export default function PassesScreen() {
                   <Text style={s.typeRowPrice}>{pt.price.toLocaleString()}원</Text>
                 );
               })()}
-            </View>
-          ))
+            </Pressable>
+            );
+          })
+        )}
+        {canPayInApp() && availableTypes.length > 0 && (
+          <Text style={s.payHint}>상품을 누르면 카드로 결제할 수 있습니다</Text>
         )}
 
       </ScrollView>
@@ -312,6 +339,7 @@ const s = StyleSheet.create({
   typeRowMeta: { fontSize: 12, fontFamily: "NotoSansKR_400Regular", color: "#55605a" },
   typeRowDesc: { fontSize: 12, fontFamily: "NotoSansKR_400Regular", color: "#6b7872", marginTop: 2, lineHeight: 16 },
   typeRowPrice: { fontSize: 16, fontFamily: "NotoSansKR_700Bold", color: "#111715", marginLeft: 12 },
+  payHint: { fontSize: 12, fontFamily: "NotoSansKR_400Regular", color: "#6b7872", textAlign: "center", marginTop: 10 },
   noTypesWrap: { alignItems: "center", paddingVertical: 24, marginHorizontal: 16 },
   noTypesTxt: { fontSize: 14, fontFamily: "NotoSansKR_400Regular", color: "#6b7872" },
 });
