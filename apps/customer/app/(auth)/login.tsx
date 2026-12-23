@@ -11,6 +11,9 @@ import type { UserRead } from "@/types/api";
 // 화면이 바뀐 뒤에도 메시지를 보여 주기 위한 모듈 변수 (로그아웃되면 이 화면이 다시 그려진다)
 let pendingError: string | null = null;
 
+// 소셜 로그인 버튼은 Supabase 에 카카오·구글 설정을 마친 환경에서만 켠다 (EXPO_PUBLIC_SOCIAL_LOGIN=1)
+const SOCIAL_LOGIN = process.env.EXPO_PUBLIC_SOCIAL_LOGIN === "1";
+
 const NETWORK_ERROR = "서버에 연결할 수 없습니다. 잠시 후 다시 시도해 주세요";
 
 export default function LoginScreen() {
@@ -49,6 +52,52 @@ export default function LoginScreen() {
     } finally { setLoading(false); }
   }
 
+  // 로그인 직후 확인: 서버가 등록된 계정인지 보고(등록되지 않은 이메일이면 403), 이 앱을 쓸 역할인지 본다
+  async function enter() {
+    const me = await apiFetch<UserRead>("/users/me");
+    if (me.role !== "CUSTOMER") {
+      pendingError = "고객용 앱입니다. 강사·관리자 계정은 강사 앱이나 웹을 이용해 주세요";
+      await supabase.auth.signOut();
+      return;
+    }
+    router.replace("/(tabs)");
+  }
+
+  function failAfterSignIn(e: any) {
+    pendingError = e instanceof ApiError && e.status === 403 ? e.message : /fetch|network/i.test(String(e?.message ?? "")) ? NETWORK_ERROR : (e?.message ?? "로그인하지 못했습니다");
+  }
+
+  // 소셜 로그인(카카오·구글): 제공자 화면으로 갔다가 이 화면으로 돌아온다 (웹만). 등록된 이메일만 들어올 수 있다
+  async function social(provider: "kakao" | "google") {
+    setLoading(true); setErrorMsg(null);
+    const { error } = await supabase.auth.signInWithOAuth({ provider, options: { redirectTo: `${window.location.origin}/login` } });
+    if (error) { setErrorMsg("소셜 로그인을 시작하지 못했습니다"); setLoading(false); }
+  }
+
+  // 소셜 로그인에서 돌아왔으면 주소 뒤(#)에 붙은 토큰으로 세션을 만들고 같은 확인을 거친다
+  useEffect(() => {
+    if (Platform.OS !== "web" || !window.location.hash) return;
+    const params = new URLSearchParams(window.location.hash.slice(1));
+    const access_token = params.get("access_token"), refresh_token = params.get("refresh_token");
+    const failed = params.get("error_description");
+    if (!access_token && !failed) return;
+    window.history.replaceState(null, "", window.location.pathname);  // 토큰이 주소에 남지 않게
+    if (!access_token || !refresh_token) { setErrorMsg("소셜 로그인을 완료하지 못했습니다"); return; }
+    (async () => {
+      setLoading(true);
+      let signedIn = false;
+      try {
+        const { error } = await supabase.auth.setSession({ access_token, refresh_token });
+        if (error) throw error;
+        signedIn = true;
+        await enter();
+      } catch (e: any) {
+        if (signedIn) { failAfterSignIn(e); await supabase.auth.signOut(); setErrorMsg(pendingError); }
+        else setErrorMsg("소셜 로그인을 완료하지 못했습니다");
+      } finally { setLoading(false); }
+    })();
+  }, []);
+
   // 인증 코드 확인 또는 빠른 로그인(개발·데모) → 그 뒤의 확인은 같다
   async function verify(quick?: QuickLogin) {
     const token = code.replace(/\D/g, "");
@@ -62,17 +111,10 @@ export default function LoginScreen() {
       if (error) throw error;
       signedIn = true;
 
-      // 등록된 고객인지 서버가 확인한다. 등록되지 않은 이메일이면 403 → 로그아웃하고 이유를 보여 준다
-      const me = await apiFetch<UserRead>("/users/me");
-      if (me.role !== "CUSTOMER") {
-        pendingError = "고객용 앱입니다. 강사·관리자 계정은 강사 앱이나 웹을 이용해 주세요";
-        await supabase.auth.signOut();
-        return;
-      }
-      router.replace("/(tabs)");
+      await enter();
     } catch (e: any) {
       if (signedIn) {
-        pendingError = e instanceof ApiError && e.status === 403 ? e.message : /fetch|network/i.test(String(e?.message ?? "")) ? NETWORK_ERROR : (e?.message ?? "로그인하지 못했습니다");
+        failAfterSignIn(e);
         await supabase.auth.signOut();
         // 로그아웃되면 이 화면이 새로 그려질 수 있다. 그 경우에도 이유가 보이도록 pendingError 는 남겨 둔다
         setStep("email"); setErrorMsg(pendingError);
@@ -112,6 +154,17 @@ export default function LoginScreen() {
           {loading ? <ActivityIndicator color="#fff" /> : <Text style={s.btnText}>{step === "email" ? "인증 코드 받기" : "확인"}</Text>}
         </Pressable>
 
+        {step === "email" && SOCIAL_LOGIN && Platform.OS === "web" && (
+          <View style={s.socialRow}>
+            <Pressable onPress={() => social("kakao")} disabled={loading} style={[s.socialBtn, s.kakaoBtn]}>
+              <Text style={s.kakaoText}>카카오로 로그인</Text>
+            </Pressable>
+            <Pressable onPress={() => social("google")} disabled={loading} style={s.socialBtn}>
+              <Text style={s.socialText}>Google로 로그인</Text>
+            </Pressable>
+          </View>
+        )}
+
         {step === "code" && (
           <View style={s.subRow}>
             <Pressable onPress={sendCode} disabled={loading} hitSlop={8}><Text style={s.subLink}>코드 다시 받기</Text></Pressable>
@@ -141,6 +194,11 @@ const s = StyleSheet.create({
   btn: { backgroundColor: "#111715", height: 48, borderRadius: 10, alignItems: "center", justifyContent: "center" },
   btnBusy: { opacity: 0.6 },
   btnText: { color: "#fff", fontSize: 16, fontFamily: "NotoSansKR_500Medium" },
+  socialRow: { gap: 8 },
+  socialBtn: { height: 48, borderRadius: 10, alignItems: "center", justifyContent: "center", borderWidth: 1, borderColor: "#cdd3cf" },
+  socialText: { color: "#111715", fontSize: 15, fontFamily: "NotoSansKR_500Medium" },
+  kakaoBtn: { backgroundColor: "#FEE500", borderColor: "#FEE500" },
+  kakaoText: { color: "#191600", fontSize: 15, fontFamily: "NotoSansKR_500Medium" },
   subRow: { flexDirection: "row", justifyContent: "center", alignItems: "center", gap: 8 },
   subLink: { color: "#111715", fontSize: 14, fontFamily: "NotoSansKR_400Regular" },
   legalRow: { flexDirection: "row", justifyContent: "center", alignItems: "center", gap: 8, paddingBottom: 8 },
