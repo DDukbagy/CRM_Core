@@ -22,3 +22,4 @@ import app.domains.payment.models  # noqa: F401
 import app.domains.lesson_notes.models  # noqa: F401
 import app.domains.posts.models  # noqa: F401
 import app.domains.notifications.models  # noqa: F401
+import app.domains.google_calendar.models  # noqa: F401

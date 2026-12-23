@@ -6,6 +6,7 @@ import { useRouter } from "expo-router";
 import { supabase } from "@/lib/supabase";
 import { apiFetch } from "@/lib/api";
 import type { UserRead } from "@/types/api";
+import GoogleCalendarRow from "@/components/GoogleCalendarRow";
 
 // 0=월,1=화,...,6=일 (Python weekday 기준)
 const WEEKDAY_LABELS = ["월", "화", "수", "목", "금", "토", "일"];
@@ -207,6 +208,8 @@ export default function ProfileScreen() {
         <Text style={s.menuBtnTxt}>수강권 관리</Text>
         <Text style={s.menuBtnArrow}>→</Text>
       </Pressable>
+
+      <GoogleCalendarRow />
 
       {/* 로그아웃 */}
       <Pressable style={s.logoutBtn} onPress={() => {

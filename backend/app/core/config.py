@@ -41,6 +41,10 @@ class Settings(BaseSettings):
     CRON_SECRET: SecretStr | None = None
     # 토스페이먼츠 시크릿 키 (test_sk_... / live_sk_...). 없으면 앱 결제 API 는 503
     TOSS_SECRET_KEY: SecretStr | None = None
+    # 구글 캘린더 연동 (OAuth 클라이언트). 셋 다 있어야 켜진다. REDIRECT_URI = <백엔드 주소>/google-calendar/callback
+    GOOGLE_CLIENT_ID: str | None = None
+    GOOGLE_CLIENT_SECRET: SecretStr | None = None
+    GOOGLE_REDIRECT_URI: str | None = None
 
     # Super Admin
     SUPER_ADMIN_USER_ID: str | None = None
