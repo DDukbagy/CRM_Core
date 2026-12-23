@@ -42,31 +42,6 @@ class CalendarRead(BaseModel):
     model_config = {"from_attributes": True}
 
 
-class TimeSlotCreate(BaseModel):
-    """
-    반복 시간대 생성(호스트 전용)
-    weekdays: 0=월 ... 6=일
-    """
-    start_time: time
-    end_time: time
-    weekdays: list[int] = Field(min_length=1, description="예약 가능한 요일들 (0=월 ... 6=일)")
-    is_active: bool = Field(default=True, description="활성 여부 (전체 ON/OFF)")
-
-    model_config = {"extra": "forbid"}
-
-
-class TimeSlotUpdate(BaseModel):
-    """
-    반복 시간대 수정(호스트 전용, 부분 수정)
-    """
-    start_time: time | None = None
-    end_time: time | None = None
-    weekdays: list[int] | None = None
-    is_active: bool | None = Field(default=None, description="타임슬롯 활성 여부")
-
-    model_config = {"extra": "forbid"}
-
-
 class TimeSlotRead(BaseModel):
     id: int
     calendar_id: int

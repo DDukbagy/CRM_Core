@@ -1,4 +1,4 @@
-// 채팅 탭: 강사와의 채팅방 목록·대화, 담당 강사 지정 (모임 채팅은 준비 중)
+// 채팅 탭: 강사와의 채팅방 목록·대화, 담당 강사 지정
 import { useState, useCallback, useRef, useEffect } from "react";
 import { Ionicons } from "@expo/vector-icons";
 import {
@@ -286,61 +286,17 @@ function InstructorChatTab() {
   return <RoomList onSelect={setSelectedRoom} />;
 }
 
-// 모임 채팅 탭 (준비 중)
-function GroupChatTab() {
-  return (
-    <View style={s.center}>
-      <Ionicons name="golf-outline" color="#6b7872" style={s.emptyIcon} />
-      <Text style={s.emptyText}>모임 채팅</Text>
-      <Text style={s.emptySubText}>준비 중입니다</Text>
-    </View>
-  );
-}
-
 // 메인 화면
-type TopTab = "instructor" | "group";
-
 export default function ChatScreen() {
-  const [tab, setTab] = useState<TopTab>("instructor");
-
   return (
     <View style={s.container}>
-      <View style={s.topTabs}>
-        <Pressable
-          style={[s.topTab, tab === "instructor" && s.topTabActive]}
-          onPress={() => setTab("instructor")}
-        >
-          <Text style={[s.topTabText, tab === "instructor" && s.topTabTextActive]}>강사채팅</Text>
-        </Pressable>
-        <Pressable
-          style={[s.topTab, tab === "group" && s.topTabActive]}
-          onPress={() => setTab("group")}
-        >
-          <Text style={[s.topTabText, tab === "group" && s.topTabTextActive]}>모임채팅</Text>
-        </Pressable>
-      </View>
-
-      {tab === "instructor" && <InstructorChatTab />}
-      {tab === "group" && <GroupChatTab />}
+      <InstructorChatTab />
     </View>
   );
 }
 
 const s = StyleSheet.create({
   container: { flex: 1, backgroundColor: "#eef2ec" },
-  topTabs: {
-    flexDirection: "row",
-    backgroundColor: "#fff",
-    borderBottomWidth: 1,
-    borderBottomColor: "#dde2de",
-  },
-  topTab: {
-    flex: 1, paddingVertical: 12, alignItems: "center",
-    borderBottomWidth: 2, borderBottomColor: "transparent",
-  },
-  topTabActive: { borderBottomColor: "#111715" },
-  topTabText: { fontSize: 14, fontFamily: "NotoSansKR_500Medium", color: "#6b7872" },
-  topTabTextActive: { color: "#111715" },
   center: { flex: 1, alignItems: "center", justifyContent: "center", gap: 10 },
   emptyContainer: { flex: 1 },
   emptyBox: { flex: 1, alignItems: "center", justifyContent: "center", paddingTop: 80 },

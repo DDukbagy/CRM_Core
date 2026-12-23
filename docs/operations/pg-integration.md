@@ -79,7 +79,6 @@
 |---|---|---|
 | `backend/.env` | `TOSS_SECRET_KEY` | **비밀.** 서버만 |
 | `backend/.env` | `TOSS_WEBHOOK_SECRET` (웹훅 서명을 쓰는 경우) | 비밀 |
-| `frontend/.env.local` | `NEXT_PUBLIC_TOSS_CLIENT_KEY` | 공개 가능 (client key) |
 | `apps/customer/.env` | `EXPO_PUBLIC_TOSS_CLIENT_KEY` | 공개 가능 |
 
 새 env 이름을 쓰기 전에 각 폴더 `.env.example` 에 이름만 추가하고, `.gitignore` 에 실제 파일이 걸리는지 확인한다(CLAUDE.md §4.3).
@@ -89,8 +88,7 @@
 | 클라이언트 | 방법 |
 |---|---|
 | 고객 앱 (Expo) | "수강권 결제하기" → `POST /payments/orders` → 결제창을 `react-native-webview` 로 열기(토스 결제위젯 페이지 또는 웹 결제 페이지). 성공·실패 URL 은 앱 딥링크(`scheme://payments/success`) 또는 웹 페이지 → 앱 복귀 후 `POST /payments/confirm`. 카드사 앱 전환(app-to-app) 처리가 필요해서 PG 의 React Native 가이드를 따른다 |
-| 웹 (필요 시) | PG JS SDK(예: `@tosspayments/tosspayments-sdk`)로 결제창 → successUrl 페이지에서 `/api/payments/confirm`(Next 프록시 경유, CLAUDE.md 규칙) |
-| 강사 앱·웹 | 변화 없음. 매출 분석(`/instructors/me/dashboard`)이 COMPLETED 결제를 그대로 집계 |
+| 강사 앱 | 변화 없음. 매출 분석(`/instructors/me/dashboard`)이 COMPLETED 결제를 그대로 집계 |
 
 - 현재 프로모션은 "안내용"이다. 연동하면서 2번(주문 생성)에서 실제 할인으로 적용한다.
 

@@ -84,26 +84,6 @@ async def test_public_list_filters_and_order(actor, db_conn_and_sessionmaker):
     assert [i["id"] for i in r.json()] == [str(people["normal"][0])]
 
 
-async def test_lookup_and_assign_customer(actor, db_conn_and_sessionmaker):
-    act, people = actor
-    await _setup(db_conn_and_sessionmaker, people, rival=("INSTRUCTOR", {}))
-    inst, cust_id = act("inst"), people["cust"][0]
-
-    r = await inst.get("/instructors/customers/lookup", params={"phone": "010-1111-2222"})
-    assert r.status_code == 200 and r.json()["id"] == str(cust_id) and r.json()["is_my_customer"] is False
-    assert (await inst.get("/instructors/customers/lookup", params={"phone": "000"})).status_code == 404
-
-    r = await inst.post(f"/instructors/customers/{cust_id}/assign")
-    assert r.status_code == 200 and r.json()["manager_id"] == str(people["inst"][0])
-    r = await act("inst").get("/instructors/customers/lookup", params={"phone": "010-1111-2222"})
-    assert r.json()["is_my_customer"] is True and r.json()["manager_name"]
-
-    assert (await act("rival").post(f"/instructors/customers/{cust_id}/assign")).status_code == 409
-    assert (await act("inst").post(f"/instructors/customers/{people['staff'][0]}/assign")).status_code == 400
-    assert (await act("inst").post(f"/instructors/customers/{uuid.uuid4()}/assign")).status_code == 404
-    assert (await act("cust").get("/instructors/customers/lookup", params={"phone": "x"})).status_code == 403
-
-
 async def test_stats(actor, db_conn_and_sessionmaker):
     act, people = actor
     async with db_conn_and_sessionmaker() as s:

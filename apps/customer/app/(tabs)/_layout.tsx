@@ -107,7 +107,6 @@ export default function TabsLayout() {
   const DRAWER_ITEMS = [
     { label: "강사 찾기", icon: "search-outline" as const, route: "/(tabs)/match"  },
     { label: "수강권",    icon: "card-outline"   as const, route: "/(tabs)/passes" },
-    { label: "스토어",    icon: "bag-outline"    as const, route: "/(tabs)/store"  },
   ];
 
   async function handleLogout() {
@@ -144,7 +143,6 @@ export default function TabsLayout() {
         <Tabs.Screen name="index"    options={{ title: "홈" }} />
         <Tabs.Screen name="chat"     options={{ title: "채팅" }} />
         <Tabs.Screen name="posts"    options={{ title: "게시글" }} />
-        <Tabs.Screen name="store"    options={{ href: null, title: "스토어" }} />
         <Tabs.Screen name="schedule" options={{ title: "달력" }} />
         <Tabs.Screen name="notes"    options={{ title: "레슨노트" }} />
         <Tabs.Screen name="match"    options={{ href: null, title: "강사 찾기" }} />

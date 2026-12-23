@@ -10,10 +10,10 @@
 | 대상 | 뜻 | 대상 | 뜻 |
 |---|---|---|---|
 | `api` | 백엔드 | `db` | 데이터베이스 |
-| `web` | 관리자·강사 웹 | `mig` | 마이그레이션 |
-| `c` | 고객 앱 | `dock` | Docker |
-| `i` | 강사 앱 | `git` | 브랜치·배포 |
-| `aws` | AWS 도구 | `stg` / `prod` | Copilot 환경 |
+| `c` | 고객 앱 | `mig` | 마이그레이션 |
+| `i` | 강사 앱 | `dock` | Docker |
+| `aws` | AWS 도구 | `git` | 브랜치·배포 |
+| `stg` / `prod` | Copilot 환경 | | |
 
 예외: `help`, `check`(전체 검증), `grep`
 
@@ -23,7 +23,6 @@
 
 ```bash
 make api        # 백엔드 개발 서버 (backend/.env 사용, reload)
-make web        # 관리자·강사 웹 (Next.js)
 make cweb       # 고객 앱 (브라우저)
 make ctunnel    # 고객 앱 (실기기, QR)
 make iweb       # 강사 앱 (브라우저, 8082)
@@ -35,9 +34,8 @@ make itunnel    # 강사 앱 (실기기, QR)
 PR 전에는 `make check` 를 통과시킵니다.
 
 ```bash
-make check      # 아래 4개 전부
+make check      # 아래 3개 전부
 make apitest    # 백엔드: 로컬 DB 새로 만들기 → alembic check → pytest
-make webcheck   # 웹: lint + 타입 검사
 make ccheck     # 고객 앱 타입 검사
 make icheck     # 강사 앱 타입 검사
 
@@ -111,7 +109,7 @@ Docker 만 있으면 백엔드를 한 번에 띄울 수 있다. Python·패키�
 ```bash
 docker compose up               # DB → 마이그레이션 → 백엔드 (http://localhost:8000/docs)
 make dockup                     # 같은 일을 백그라운드로 띄우고 준비될 때까지 기다림
-make dockup AUTH=1              # 가짜 인증 서버도 함께 (앱·웹에서 로그인까지. 인증 코드 123456, 로컬 전용)
+make dockup AUTH=1              # 가짜 인증 서버도 함께 (앱에서 로그인까지. 인증 코드 123456, 로컬 전용)
 make docktest                   # 테스트 이미지 안에서 마이그레이션 → 모델 검사 → pytest (CI 와 같은 명령)
 make dockdown                   # 내리기 (V=1 이면 로컬 DB 데이터도 삭제)
 ```
