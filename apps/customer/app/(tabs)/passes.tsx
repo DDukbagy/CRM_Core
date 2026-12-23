@@ -2,9 +2,10 @@
 import { useCallback, useState } from "react";
 import { Ionicons } from "@expo/vector-icons";
 import { View, Text, ScrollView, Pressable, Modal, StyleSheet, ActivityIndicator } from "react-native";
-import { appAlert } from "@/lib/alert";
 import { useFocusEffect } from "expo-router";
 import { apiFetch } from "@/lib/api";
+import { appAlert } from "@/lib/alert";
+import { canPayInApp, startPassPayment } from "@/lib/toss";
 import { PassBar } from "@/components/PassBar";
 import type { CustomerPassRead, PassTypeRead, PromotionRead, UserRead } from "@/types/api";
 
@@ -67,6 +68,21 @@ export default function PassesScreen() {
     }
   }
 
+  // 상품을 누르면 확인 후 토스 결제창으로 넘어간다 (금액은 서버가 정하고, 화면의 값은 안내용)
+  function buy(pt: PassTypeRead, price: number) {
+    appAlert("수강권 결제", `${pt.name} ${price.toLocaleString()}원을 결제할까요?`, [
+      { text: "취소", style: "cancel" },
+      {
+        text: "결제",
+        onPress: () => {
+          startPassPayment(pt.id).catch((e: unknown) =>
+            appAlert("결제를 시작하지 못했습니다", e instanceof Error ? e.message : undefined, [{ text: "확인" }])
+          );
+        },
+      },
+    ]);
+  }
+
   const activePass = passes.find(p => p.status === "ACTIVE") ?? null;
 
   if (loading) {
@@ -122,14 +138,6 @@ export default function PassesScreen() {
                 </Text>
               </View>
             </View>
-            <Pressable
-              style={s.renewBtn}
-              onPress={() =>
-                appAlert("갱신 준비 중", "결제 기능 연동 후 이용 가능합니다.", [{ text: "확인" }])
-              }
-            >
-              <Text style={s.renewBtnTxt}>갱신하기</Text>
-            </Pressable>
           </>
         )}
 
@@ -171,9 +179,15 @@ export default function PassesScreen() {
             <Text style={s.noTypesTxt}>등록된 수강권 상품이 없습니다</Text>
           </View>
         ) : (
-          availableTypes.map((pt, idx) => (
-            <View
+          availableTypes.map((pt, idx) => {
+            const promo = promotions.find(pr => pr.pass_type_id === pt.id && pr.discounted_price !== null);
+            const payPrice = promo?.discounted_price ?? pt.price;
+            const payable = canPayInApp() && payPrice !== null && payPrice > 0;
+            return (
+            <Pressable
               key={pt.id}
+              disabled={!payable}
+              onPress={() => buy(pt, payPrice!)}
               style={[
                 s.typeRow,
                 idx === 0 && s.typeRowFirst,
@@ -200,25 +214,14 @@ export default function PassesScreen() {
                   <Text style={s.typeRowPrice}>{pt.price.toLocaleString()}원</Text>
                 );
               })()}
-            </View>
-          ))
+            </Pressable>
+            );
+          })
+        )}
+        {canPayInApp() && availableTypes.length > 0 && (
+          <Text style={s.payHint}>상품을 누르면 카드로 결제할 수 있습니다</Text>
         )}
 
-        {/* 결제 버튼 (수강권 목록 바로 아래) */}
-        {availableTypes.length > 0 && (
-          <Pressable
-            style={s.buyBtn}
-            onPress={() =>
-              appAlert(
-                "결제 준비 중",
-                "현재 결제 기능을 준비하고 있습니다.\n강사에게 직접 문의해주세요.",
-                [{ text: "확인" }]
-              )
-            }
-          >
-            <Text style={s.buyBtnTxt}>수강권 결제하기</Text>
-          </Pressable>
-        )}
       </ScrollView>
 
       {/* 강사 상세 모달 */}
@@ -305,12 +308,6 @@ const s = StyleSheet.create({
   fill: { height: "100%", backgroundColor: "#111715", borderRadius: 4 },
   progressTxt: { fontSize: 12, fontFamily: "NotoSansKR_400Regular", color: "#55605a", textAlign: "right" },
   // 갱신 버튼
-  renewBtn: {
-    marginHorizontal: 16, marginBottom: 4,
-    borderWidth: 1.5, borderColor: "#111715", borderRadius: 12,
-    paddingVertical: 12, alignItems: "center",
-  },
-  renewBtnTxt: { fontSize: 14, fontFamily: "NotoSansKR_700Bold", color: "#111715" },
   // 강사 프로필 카드
   instructorCard: {
     flexDirection: "row", gap: 12,
@@ -342,14 +339,9 @@ const s = StyleSheet.create({
   typeRowMeta: { fontSize: 12, fontFamily: "NotoSansKR_400Regular", color: "#55605a" },
   typeRowDesc: { fontSize: 12, fontFamily: "NotoSansKR_400Regular", color: "#6b7872", marginTop: 2, lineHeight: 16 },
   typeRowPrice: { fontSize: 16, fontFamily: "NotoSansKR_700Bold", color: "#111715", marginLeft: 12 },
+  payHint: { fontSize: 12, fontFamily: "NotoSansKR_400Regular", color: "#6b7872", textAlign: "center", marginTop: 10 },
   noTypesWrap: { alignItems: "center", paddingVertical: 24, marginHorizontal: 16 },
   noTypesTxt: { fontSize: 14, fontFamily: "NotoSansKR_400Regular", color: "#6b7872" },
-  buyBtn: {
-    backgroundColor: "#111715", borderRadius: 12,
-    paddingVertical: 16, alignItems: "center",
-    marginHorizontal: 16, marginTop: 12, marginBottom: 8,
-  },
-  buyBtnTxt: { color: "#fff", fontSize: 16, fontFamily: "NotoSansKR_700Bold" },
 });
 
 const md = StyleSheet.create({

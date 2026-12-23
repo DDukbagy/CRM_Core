@@ -124,38 +124,6 @@ async def list_instructors_public(
     return result
 
 
-# 전화번호로 고객 조회 + 담당 직접 등록
-
-@router.get("/customers/lookup")
-async def lookup_customer_by_phone(
-    phone: str,
-    session: AsyncSession = Depends(get_session),
-    user: CurrentUser = Depends(require_role({"INSTRUCTOR", "ADMIN"})),
-):
-    """전화번호로 고객 조회 (강사 전용)"""
-    customer, manager_name = await InstructorRepository(session).lookup_customer_by_phone(phone)
-    return {
-        "id": str(customer.id),
-        "display_name": customer.display_name,
-        "username": customer.username,
-        "phone": customer.phone,
-        "manager_id": str(customer.manager_id) if customer.manager_id else None,
-        "manager_name": manager_name,
-        "is_my_customer": str(customer.manager_id) == str(user.id) if customer.manager_id else False,
-    }
-
-
-@router.post("/customers/{customer_id}/assign", status_code=status.HTTP_200_OK)
-async def assign_customer(
-    customer_id: UUID,
-    session: AsyncSession = Depends(get_session),
-    user: CurrentUser = Depends(require_role({"INSTRUCTOR", "ADMIN"})),
-):
-    """고객을 담당 고객으로 즉시 등록 (강사 전용)"""
-    await InstructorRepository(session).assign_customer(customer_id, UUID(str(user.id)))
-    return {"ok": True, "customer_id": str(customer_id), "manager_id": str(user.id), "message": "담당 고객으로 등록되었습니다."}
-
-
 # 출석 / 통계
 
 @router.get("/me/stats")

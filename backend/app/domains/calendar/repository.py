@@ -17,8 +17,6 @@ from app.domains.calendar.schemas import (
     AvailabilitySlot,
     CalendarCreate,
     CalendarUpdate,
-    TimeSlotCreate,
-    TimeSlotUpdate,
 )
 from app.domains.users.models import User
 
@@ -140,46 +138,6 @@ class CalendarRepository:
             stmt = stmt.order_by(TimeSlot.id.asc())
         return list((await self.session.execute(stmt)).scalars().all())
 
-    async def get_slot(self, calendar_id: int, slot_id: int) -> TimeSlot:
-        ts = (
-            await self.session.execute(select(TimeSlot).where(TimeSlot.id == slot_id, TimeSlot.calendar_id == calendar_id))
-        ).scalar_one_or_none()
-        if not ts:
-            raise HTTPException(status_code=404, detail="시간을 찾을 수 없습니다.")
-        return ts
-
-    # 시간 슬롯 추가
-    async def add_slot(self, calendar_id: int, data: TimeSlotCreate) -> TimeSlot:
-        if data.end_time <= data.start_time:
-            raise HTTPException(status_code=400, detail="종료 시각은 시작 시각보다 늦어야 합니다.")
-        if any((w < 0 or w > 6) for w in data.weekdays):
-            raise HTTPException(status_code=400, detail="요일 값이 올바르지 않습니다.")
-        ts = TimeSlot(calendar_id=calendar_id, start_time=data.start_time, end_time=data.end_time, weekdays=data.weekdays)
-        self.session.add(ts)
-        await self.session.commit()
-        await self.session.refresh(ts)
-        return ts
-
-    # 시간 슬롯 수정 (시간·요일·사용 여부)
-    async def update_slot(self, ts: TimeSlot, data: TimeSlotUpdate) -> TimeSlot:
-        payload = data.model_dump(exclude_unset=True)
-        if "start_time" in payload:
-            ts.start_time = payload["start_time"]
-        if "end_time" in payload:
-            ts.end_time = payload["end_time"]
-        if "weekdays" in payload:
-            if any((w < 0 or w > 6) for w in (payload["weekdays"] or [])):
-                raise HTTPException(status_code=400, detail="요일 값이 올바르지 않습니다.")
-            ts.weekdays = payload["weekdays"]
-        if "is_active" in payload:
-            ts.is_active = payload["is_active"]
-        if ts.end_time <= ts.start_time:
-            raise HTTPException(status_code=400, detail="종료 시각은 시작 시각보다 늦어야 합니다.")
-        self.session.add(ts)
-        await self.session.commit()
-        await self.session.refresh(ts)
-        return ts
-
     # 시간 슬롯의 요일만 수정
     async def update_slot_weekdays(self, host_id: UUID, slot_id: int, weekdays: list[int]) -> TimeSlot:
         slot = await self.session.scalar(
@@ -193,14 +151,6 @@ class CalendarRepository:
         await self.session.commit()
         await self.session.refresh(slot)
         return slot
-
-    # 예약이 한 건이라도 있으면 삭제하지 않는다 (FK 오류 대신 409)
-    async def delete_slot(self, ts: TimeSlot) -> None:
-        booked = await self.session.execute(select(BookingSlot.id).where(BookingSlot.time_slot_id == ts.id).limit(1))
-        if booked.first():
-            raise HTTPException(status_code=409, detail="예약이 있는 시간은 삭제할 수 없습니다.")
-        await self.session.delete(ts)
-        await self.session.commit()
 
     # 가용 시간
 

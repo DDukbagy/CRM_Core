@@ -42,6 +42,21 @@ class Payment(SQLModel, table=True):
         description="연결된 발급 수강권 ID",
     )
 
+    # 앱 결제(토스)로 사려는 상품. 결제가 승인되면 이 상품으로 수강권을 발급한다.
+    # 상품이 나중에 지워져도 결제 기록은 남아야 하므로 FK 를 걸지 않는다
+    pass_type_id: Optional[int] = Field(
+        default=None,
+        sa_column=Column(Integer, nullable=True),
+        description="앱 결제로 사려는 수강권 상품 ID",
+    )
+
+    # 앱 결제의 주문번호 (우리가 만들어 토스에 넘긴다). 수동 기록에는 없다
+    order_id: Optional[str] = Field(
+        default=None,
+        sa_column=Column(String(64), nullable=True, unique=True),
+        description="토스 주문번호 (orderId)",
+    )
+
     amount: int = Field(
         sa_type=Integer,
         nullable=False,

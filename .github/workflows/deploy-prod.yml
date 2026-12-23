@@ -29,14 +29,9 @@ jobs:
     uses: ./.github/workflows/backend-CI.yml
     secrets: inherit
 
-  # Frontend CI 참조
-  frontend-check:
-    uses: ./.github/workflows/frontend-CI.yml
-    secrets: inherit
-
   # 배포
   deploy:
-    needs: [root-check, backend-check, frontend-check] 
+    needs: [root-check, backend-check]
     name: 🚀 Deploy (Prod)
     runs-on: ubuntu-latest
     environment: prod # GitHub Environment 보호 규칙 적용

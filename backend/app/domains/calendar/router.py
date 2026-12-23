@@ -15,9 +15,7 @@ from app.domains.calendar.schemas import (
     CalendarCreate,
     CalendarRead,
     CalendarUpdate,
-    TimeSlotCreate,
     TimeSlotRead,
-    TimeSlotUpdate,
     TimeSlotWeekdaysPatch,
     CalendarBlockCreate,
     CalendarBlockRead,
@@ -58,19 +56,7 @@ async def update_my_calendar(
     return await CalendarRepository(session).update(UUID(str(host.id)), data)
 
 
-# 강사: 시간 슬롯 (모든 날짜에 적용)
-@cal_router.post("/me/time-slots", response_model=TimeSlotRead, status_code=status.HTTP_201_CREATED)
-async def add_time_slot(
-    data: TimeSlotCreate,
-    session: AsyncSession = Depends(get_session),
-    host: CurrentUser = Depends(require_role(HOST_ROLES)),
-):
-    repo = CalendarRepository(session)
-    calendar_id = await repo.calendar_id_of_host(UUID(str(host.id)))
-    return await repo.add_slot(calendar_id, data)
-
-
-# 내 시간 슬롯 목록
+# 내 시간 슬롯 목록 (모든 날짜에 적용되는 반복 시간. 강사 승인 때 기본 슬롯이 만들어진다)
 @cal_router.get("/me/time-slots", response_model=list[TimeSlotRead])
 async def list_my_time_slots(
     session: AsyncSession = Depends(get_session),
@@ -78,31 +64,6 @@ async def list_my_time_slots(
 ):
     repo = CalendarRepository(session)
     return await repo.list_slots(await repo.calendar_id_of_host(UUID(str(host.id))))
-
-
-@cal_router.patch("/me/time-slots/{slot_id}", response_model=TimeSlotRead)
-async def update_time_slot(
-    slot_id: int,
-    data: TimeSlotUpdate,
-    session: AsyncSession = Depends(get_session),
-    host: CurrentUser = Depends(require_role(HOST_ROLES)),
-):
-    repo = CalendarRepository(session)
-    ts = await repo.get_slot(await repo.calendar_id_of_host(UUID(str(host.id))), slot_id)
-    return await repo.update_slot(ts, data)
-
-
-@cal_router.delete("/me/time-slots/{slot_id}", status_code=status.HTTP_204_NO_CONTENT)
-async def delete_time_slot(
-    slot_id: int,
-    session: AsyncSession = Depends(get_session),
-    host: CurrentUser = Depends(require_role(HOST_ROLES)),
-):
-    """예약이 하나도 없는 슬롯만 삭제 (있으면 409)"""
-    repo = CalendarRepository(session)
-    ts = await repo.get_slot(await repo.calendar_id_of_host(UUID(str(host.id))), slot_id)
-    await repo.delete_slot(ts)
-    return None
 
 
 # 날짜별 예외: 임시 휴무일·시간 휴무(CLOSE), 정기 휴무일 열기(OPEN). 슬롯 자체(is_active)는 바꾸지 않는다

@@ -18,7 +18,7 @@
 | `CRON_SECRET` | 선택 | 직접 만든 긴 무작위 문자열. 지난 예약 자동 정리(`POST /internal/bookings/cleanup`)를 부를 때 `X-Cron-Secret` 헤더로 보내는 값이다. 비워 두면 그 주소는 닫혀 있다(404). 예약 실행을 켜려면 GitHub 저장소 Secrets 의 `CRON_SECRET`·`BOOKING_CLEANUP_URL` 에도 넣는다 (`.github/workflows/booking-cleanup.yml`) |
 | `SUPER_ADMIN_EMAIL` 또는 `SUPER_ADMIN_USER_ID` | 첫 관리자 | 이 계정으로 로그인하면 ADMIN 으로 승격 |
 | `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `S3_BUCKET_NAME`, `AWS_REGION` | 파일 업로드 | AWS IAM·S3 |
-| `CORS_ALLOW_ORIGINS`, `CORS_ORIGIN_REGEX` | 선택 | 웹·앱 주소 |
+| `CORS_ALLOW_ORIGINS`, `CORS_ORIGIN_REGEX` | 선택 | 앱 주소 |
 | `SUPABASE_JWT_ISSUER`, `SUPABASE_JWT_AUDIENCE` | 선택 | 발급자·대상이 기본값과 다를 때만 |
 | `SENTRY_DSN`, `SENTRY_ENVIRONMENT` | 선택 | Sentry |
 | `LOG_FORMAT` | 선택 | 기본 `json`(배포: 로그 한 줄 = JSON). 로컬에서 읽기 쉽게 보려면 `text` |
@@ -26,15 +26,6 @@
 
 테스트(`make apitest`, `make apiverify`)는 이 파일을 쓰지 않는다. `backend/scripts/local_env.sh`(더미 값)와 로컬 Postgres 컨테이너를 쓴다.
 
-### frontend/.env.local
-
-| 변수 | 필수 | 값 |
-|---|---|---|
-| `NEXT_PUBLIC_SUPABASE_URL` | **필수** | 위 Project URL |
-| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | **필수** | 위 anon key |
-| `API_BASE_URL` | **필수** | `http://localhost:8000` (웹 서버가 대신 호출) |
-| `ENABLE_DEV_BEARER`, `DEV_BEARER_TOKEN` | 개발 전용 | 운영에서는 설정하지 않음 |
-| `NEXT_PUBLIC_SENTRY_DSN`, `NEXT_PUBLIC_APP_ENV` | 선택 | Sentry (DSN 이 없으면 보내지 않음) |
 | `SENTRY_AUTH_TOKEN` | 선택 | 배포 빌드에만. 소스맵을 Sentry 에 올린다. 저장소에 넣지 않는다 |
 
 ### apps/customer/.env, apps/instructor/.env
@@ -63,8 +54,8 @@
 
 ## 2. Codespace 가 새로 만들어졌을 때 복구 순서
 
-1. env 파일 4개 다시 작성 (값은 Supabase 대시보드·AWS·비밀번호 관리자에서). Codespaces Secrets 에 넣어 두면 다음부터 편함
-2. `npm ci` — `frontend`, `apps/customer`, `apps/instructor`
+1. env 파일 3개 다시 작성 (값은 Supabase 대시보드·AWS·비밀번호 관리자에서). Codespaces Secrets 에 넣어 두면 다음부터 편함
+2. `npm ci` — `apps/customer`, `apps/instructor`
 3. 백엔드: `cd backend && poetry install`
 4. 확인: `make check` (로컬 DB 자동 생성) → `make dbcheck` (원격 DB 연결) → `make migcheck` (원격 ↔ 모델 차이 0)
 5. 저장소 밖(필요할 때): `gh auth login`, `aws configure`, `eas login`
@@ -77,9 +68,8 @@
 | 어디에 | 환경변수 | 값 |
 |---|---|---|
 | 고객 앱·강사 앱 (각 앱 폴더의 env) | `EXPO_PUBLIC_QUICK_LOGINS` | `코드|이메일|비밀번호` 를 `;` 로 이어 쓴다 |
-| 웹 (frontend 의 env, 서버 전용) | `QUICK_LOGINS` | 같은 형식 |
 
 - 값이 있을 때만 동작한다. 이메일 칸에 코드(예: `demo-instructor`)를 넣고 "인증 코드 받기"를 누르면 그 계정으로 들어간다. 코드가 아니면 평소처럼 인증 메일을 보낸다
 - 이미 있는 계정에 그 계정의 Supabase 비밀번호로 로그인한다. 서버의 인증 규칙은 바뀌지 않는다
-- **앱의 값은 앱 묶음에 그대로 들어가 누구나 볼 수 있다.** 공개해도 되는 테스트·데모 계정만 넣는다. 웹의 값은 서버에만 있다
+- **앱의 값은 앱 묶음에 그대로 들어가 누구나 볼 수 있다.** 공개해도 되는 테스트·데모 계정만 넣는다
 - **운영 배포에는 넣지 않는다.** 앱은 `EXPO_PUBLIC_APP_ENV` 가 `production` 이면 값이 있어도 무시한다

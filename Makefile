@@ -3,7 +3,7 @@ SHELL := /usr/bin/env bash
 
 # =============================================================================
 # 타깃 이름 규칙: <대상><동작>, 소문자 붙여쓰기 (예: iweb = 강사 앱 웹 실행)
-#   대상  api 백엔드 | web 관리자·강사 웹 | c 고객 앱 | i 강사 앱 | db 데이터베이스
+#   대상  api 백엔드 | c 고객 앱 | i 강사 앱 | db 데이터베이스
 #         mig 마이그레이션 | dock Docker | git 브랜치·배포 | aws AWS 도구 | stg / prod Copilot 환경
 #   예외  help, check(전체 검증), grep
 # =============================================================================
@@ -36,10 +36,6 @@ help: ## Show this help
 api: ## Run backend dev server (reload, uses backend/.env)
 	@cd backend && poetry run uvicorn $(APP) --reload --host $(HOST) --port $(PORT)
 
-.PHONY: web
-web: ## Run admin/instructor web (Next.js dev, clears .next cache)
-	@cd frontend && rm -rf .next && npm run dev
-
 .PHONY: cweb
 cweb: ## Run customer app in browser (Expo web)
 	@cd apps/customer && npx expo start --web
@@ -66,7 +62,7 @@ itunnel: ## Run instructor app with tunnel (QR code for real device)
 
 ##@ 검사·테스트 (로컬 DB, 원격 연결 없음)
 .PHONY: check
-check: apitest webcheck ccheck icheck ## Run all checks (before PR)
+check: apitest ccheck icheck ## Run all checks (before PR)
 	@echo "✅ All checks passed"
 
 .PHONY: apitest
@@ -84,14 +80,6 @@ loadseed: ## Load test: fresh LOCAL crm_load DB + dummy data (20 instructors, 50
 .PHONY: apiload
 apiload: ## Load test on LOCAL DB (pool vs NullPool, direct vs latency). Args: NET=latency POOLS=pool STAGES="10 50" DURATION=30s
 	@cd backend && NET="$(NET)" POOLS="$(POOLS)" STAGES="$(STAGES)" DURATION="$(DURATION)" bash loadtest/run.sh && python3 loadtest/report.py
-
-.PHONY: webcheck
-webcheck: ## Web lint + type check
-	@cd frontend && npm run lint && npx tsc --noEmit
-
-.PHONY: webe2e
-webe2e: ## Web browser tests (Playwright). Needs web + api running against the mock auth server (tools/ui-check) and E2E_EMAIL, E2E_CODE (instructor). Args: ARGS="-g 명세"
-	@cd frontend && npx playwright test $(ARGS)
 
 .PHONY: ccheck
 ccheck: ## Customer app type check

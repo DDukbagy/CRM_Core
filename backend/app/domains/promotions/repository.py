@@ -38,6 +38,14 @@ class PromotionRepository:
     def __init__(self, session: AsyncSession):
         self.session = session
 
+    async def price_for(self, pass_type: LessonPassType) -> Optional[int]:
+        """고객이 지금 내야 하는 값: 진행 중인 할인이 있으면 가장 싼 할인가, 없으면 정가 (가격이 없으면 None)"""
+        prices = [
+            d for p in await self.list_ongoing(pass_type.instructor_id)
+            if p.pass_type_id == pass_type.id and (d := discounted(pass_type.price, p.discount_type, p.discount_value)) is not None
+        ]
+        return min(prices) if prices else pass_type.price
+
     # 응답 변환 (상태, 수강권 이름·할인가 포함)
     async def to_read(self, p: Promotion) -> PromotionRead:
         pt = await self.session.get(LessonPassType, p.pass_type_id) if p.pass_type_id else None

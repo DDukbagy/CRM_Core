@@ -5,7 +5,7 @@
 # 실제 서비스 설정은 여기 넣지 않는다 (backend/.env, 배포 대시보드).
 #
 # 선택 기능 (평소에는 뜨지 않는다)
-#   docker compose --profile auth up           가짜 인증 서버도 함께 → 앱·웹에서 로그인까지 써 볼 수 있다 (인증 코드 123456)
+#   docker compose --profile auth up           가짜 인증 서버도 함께 → 앱에서 로그인까지 써 볼 수 있다 (인증 코드 123456)
 #   docker compose --profile test run --rm test 이미지 안에서 마이그레이션 → 모델 검사 → pytest (CI 가 쓰는 명령)
 
 name: crm

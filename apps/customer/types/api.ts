@@ -300,3 +300,25 @@ export interface ConsentStatus {
   all_agreed: boolean;
   documents: ConsentDocument[];
 }
+
+// 앱 결제(토스) 시작 응답: 결제창에 넘길 값
+export interface TossOrderRead {
+  order_id: string;
+  order_name: string;
+  amount: number;
+  customer_key: string;
+}
+
+export interface PaymentRead {
+  id: string;
+  customer_id: string;
+  customer_pass_id: number | null;
+  amount: number;
+  method: string;
+  status: string;
+  pg_payment_id: string | null;
+  pass_type_id: number | null;
+  order_id: string | null;
+  created_at: string;
+  updated_at: string;
+}

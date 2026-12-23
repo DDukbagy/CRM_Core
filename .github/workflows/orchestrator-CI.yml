@@ -15,7 +15,6 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       backend: ${{ steps.filter.outputs.backend }}
-      frontend: ${{ steps.filter.outputs.frontend }}
       apps: ${{ steps.filter.outputs.apps }}
       root: ${{ steps.filter.outputs.root }}
     steps:
@@ -32,8 +31,6 @@ jobs:
               - 'compose.yaml'
               - 'tools/ui-check/mock_supabase.py'
               - '.github/workflows/backend-CI.yml'
-            frontend:
-              - 'frontend/**'
             apps:
               - 'apps/**'
             root:
@@ -49,13 +46,6 @@ jobs:
     uses: ./.github/workflows/backend-CI.yml
     secrets: inherit
 
-  # Frontend CI 호출 (frontend 폴더 혹은 root 파일 수정 시)
-  frontend-ci:
-    needs: changes
-    if: ${{ needs.changes.outputs.frontend == 'true' || needs.changes.outputs.root == 'true' }}
-    uses: ./.github/workflows/frontend-CI.yml
-    secrets: inherit
-
   # Apps CI 호출 (apps 폴더 혹은 root 파일 수정 시)
   apps-ci:
     needs: changes
@@ -65,13 +55,13 @@ jobs:
 
   ci-result:
     name: 🏁 Final CI Result
-    needs: [backend-ci, frontend-ci, apps-ci]
+    needs: [backend-ci, apps-ci]
     if: always() # 앞에 작업이 건너뛰어져도 무조건 실행
     runs-on: ubuntu-latest
     steps:
       - name: Check all results
         run: |
-          if [[ "${{ needs.backend-ci.result }}" == "failure" || "${{ needs.frontend-ci.result }}" == "failure" || "${{ needs.apps-ci.result }}" == "failure" ]]; then
+          if [[ "${{ needs.backend-ci.result }}" == "failure" || "${{ needs.apps-ci.result }}" == "failure" ]]; then
             echo "One of the CI jobs failed."
             exit 1
           fi
