@@ -8,6 +8,7 @@ from datetime import timedelta
 
 import pytest
 import pytest_asyncio
+from fastapi import Request
 from pydantic import SecretStr
 from httpx import ASGITransport, AsyncClient
 from sqlalchemy import text
@@ -274,3 +275,175 @@ async def test_without_secret_key_payment_api_is_unavailable(shop, monkeypatch):
     payment_router.limiter.reset()
     monkeypatch.setattr(settings, "TOSS_SECRET_KEY", None)
     assert (await act("cust").post("/payments/toss/orders", json={"pass_type_id": ids["type"]})).status_code == 503
+
+
+# 결제창이 열려 있는 동안 상품이 지워지는 경우 · 결제하지 않은 주문
+
+async def test_product_deleted_during_checkout_is_not_charged(shop, fake_toss, db_conn_and_sessionmaker):
+    """결제창을 연 사이 강사가 상품을 지우면, 토스를 부르지 않고 끝낸다 (돈이 나가지 않는다)"""
+    act, ids = shop
+    order = await _order(act, ids["type"])
+    assert (await act("inst").delete(f"/passes/types/{ids['type']}")).status_code == 204
+
+    r = await act("cust").post("/payments/toss/confirm", json=_confirm_body(order))
+    assert r.status_code == 409, r.text
+    assert fake_toss.calls == []
+    rows = await _rows(db_conn_and_sessionmaker, "select status, pg_payment_id from public.payments where order_id = :o", o=order["order_id"])
+    assert (rows[0].status, rows[0].pg_payment_id) == ("FAILED", None)
+    count = await _rows(db_conn_and_sessionmaker, "select count(*) from public.customer_passes where customer_id = :c", c=str(ids["cust"]))
+    assert count[0][0] == 0
+
+
+async def test_product_cannot_be_deleted_while_a_payment_is_being_confirmed(shop, fake_toss, db_conn_and_sessionmaker):
+    """승인을 요청했는데 결과를 못 받은 주문(결제됐을 수 있다)이 있으면 상품을 지울 수 없다. 다시 승인하면 수강권이 나온다"""
+    act, ids = shop
+    order = await _order(act, ids["type"])
+    fake_toss.error = toss.TossError("NETWORK_ERROR", "결제 서버에 연결하지 못했습니다.", retryable=True)
+    assert (await act("cust").post("/payments/toss/confirm", json=_confirm_body(order))).status_code == 502
+    rows = await _rows(db_conn_and_sessionmaker, "select status, pg_payment_id from public.payments where order_id = :o", o=order["order_id"])
+    assert (rows[0].status, rows[0].pg_payment_id) == ("PENDING", "pay_test_1")
+
+    assert (await act("inst").delete(f"/passes/types/{ids['type']}")).status_code == 409
+
+    fake_toss.error = None
+    done = await act("cust").post("/payments/toss/confirm", json=_confirm_body(order))
+    assert done.status_code == 200, done.text
+    count = await _rows(db_conn_and_sessionmaker, "select count(*) from public.customer_passes where customer_id = :c", c=str(ids["cust"]))
+    assert count[0][0] == 1
+
+
+async def test_order_in_approval_refuses_another_payment_key(shop, fake_toss):
+    act, ids = shop
+    order = await _order(act, ids["type"])
+    fake_toss.error = toss.TossError("NETWORK_ERROR", "결제 서버에 연결하지 못했습니다.", retryable=True)
+    assert (await act("cust").post("/payments/toss/confirm", json=_confirm_body(order))).status_code == 502
+    fake_toss.error = None
+    r = await act("cust").post("/payments/toss/confirm", json=_confirm_body(order, payment_key="pay_other"))
+    assert r.status_code == 409, r.text
+    assert len(fake_toss.calls) == 1
+
+
+async def test_unpaid_order_does_not_block_account_deletion(shop, fake_toss, db_conn_and_sessionmaker):
+    """결제창만 열고 닫은 주문은 거래 기록이 아니다: 회원 삭제를 막지 않고 함께 지워진다"""
+    act, ids = shop
+    await _order(act, ids["type"])
+    assert (await act("inst").delete(f"/users/{ids['cust']}")).status_code == 204
+    count = await _rows(db_conn_and_sessionmaker, "select count(*) from public.payments where customer_id = :c", c=str(ids["cust"]))
+    assert count[0][0] == 0
+
+
+async def test_order_in_approval_still_blocks_account_deletion(shop, fake_toss, db_conn_and_sessionmaker):
+    """승인을 요청한 주문은 결제됐을 수 있으므로 거래 기록으로 남는다"""
+    act, ids = shop
+    order = await _order(act, ids["type"])
+    fake_toss.error = toss.TossError("NETWORK_ERROR", "결제 서버에 연결하지 못했습니다.", retryable=True)
+    assert (await act("cust").post("/payments/toss/confirm", json=_confirm_body(order))).status_code == 502
+    assert (await act("inst").delete(f"/users/{ids['cust']}")).status_code == 409
+    count = await _rows(db_conn_and_sessionmaker, "select count(*) from public.payments where customer_id = :c", c=str(ids["cust"]))
+    assert count[0][0] == 1
+
+
+async def test_product_deletion_during_a_confirm_in_flight_is_refused(fake_toss):
+    """토스 응답을 기다리는 동안 들어온 상품 삭제는 거절된다 (승인을 요청한 주문이 걸려 있다).
+
+    삭제가 되면 결제는 승인됐는데 상품이 없어 수강권을 못 내준다.
+    요청마다 별도 연결을 쓰고 실제로 commit 한다 (test_concurrent_confirms_issue_only_one_pass 와 같은 방식).
+    """
+    engine = create_async_engine(settings.ASYNC_DATABASE_URL, pool_size=5, max_overflow=0)
+    real_db = async_sessionmaker(engine, expire_on_commit=False, autoflush=False)
+    async with real_db() as session:
+        inst = await insert_user(session, "INSTRUCTOR")
+        cust = await insert_user(session, "CUSTOMER", manager_id=inst)
+        type_id = (await session.execute(
+            text("insert into public.lesson_pass_types (instructor_id, name, duration_hours, session_count, price, is_active)"
+                 " values (:i, '10회권', 1, 10, :p, true) returning id"), {"i": str(inst), "p": PRICE},
+        )).scalar_one()
+        await session.commit()
+
+    async def override_session():
+        async with real_db() as session:
+            yield session
+
+    async def override_user(request: Request):
+        who, role = (inst, "INSTRUCTOR") if request.headers.get("x-test-as") == "inst" else (cust, "CUSTOMER")
+        return CurrentUser(id=str(who), email=None, phone=None, username=role, display_name=role,
+                           role=role, status="ACTIVE", is_active=True)
+
+    app.dependency_overrides[get_session] = override_session
+    app.dependency_overrides[auth_deps.get_current_user] = override_user
+    try:
+        async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
+            r = await client.post("/payments/toss/orders", json={"pass_type_id": type_id})
+            assert r.status_code == 201, r.text
+            order = r.json()
+            fake_toss.delay = 0.5
+
+            async def delete_soon():
+                await asyncio.sleep(0.2)  # 승인 요청이 토스 응답을 기다리는 중
+                return await client.delete(f"/passes/types/{type_id}", headers={"x-test-as": "inst"})
+
+            confirmed, deleted = await asyncio.gather(
+                client.post("/payments/toss/confirm", json=_confirm_body(order)), delete_soon()
+            )
+        assert confirmed.status_code == 200, confirmed.text
+        assert deleted.status_code == 409, deleted.text
+        count = await _rows(real_db, "select count(*) from public.customer_passes where customer_id = :c", c=str(cust))
+        assert count[0][0] == 1
+    finally:
+        app.dependency_overrides.clear()
+        async with real_db() as session:
+            await session.execute(text("delete from public.payments where customer_id = :c"), {"c": str(cust)})
+            await session.execute(text("delete from public.customer_passes where customer_id = :c"), {"c": str(cust)})
+            await session.execute(text("delete from public.lesson_pass_types where instructor_id = :i"), {"i": str(inst)})
+            await session.execute(text("delete from public.users where id in (:c, :i)"), {"c": str(cust), "i": str(inst)})
+            await session.commit()
+        await engine.dispose()
+
+
+# 결제창이 열려 있는 동안 상품 내용이 바뀌는 경우
+
+async def test_product_edited_during_checkout_issues_what_was_ordered(shop, fake_toss, db_conn_and_sessionmaker):
+    """결제창을 연 사이 강사가 횟수·시간·가격을 고쳐도, 고객은 주문할 때의 내용과 가격으로 받는다"""
+    act, ids = shop
+    order = await _order(act, ids["type"])
+    edited = await act("inst").patch(f"/passes/types/{ids['type']}", json={"session_count": 5, "duration_hours": 2, "price": 900000})
+    assert edited.status_code == 200, edited.text
+
+    r = await act("cust").post("/payments/toss/confirm", json=_confirm_body(order))
+    assert r.status_code == 200, r.text
+    assert fake_toss.calls == [("pay_test_1", order["order_id"], PRICE)]
+    passes = await _rows(
+        db_conn_and_sessionmaker,
+        "select sessions_total, duration_hours, price_paid from public.customer_passes where customer_id = :c", c=str(ids["cust"]),
+    )
+    assert [(p.sessions_total, p.duration_hours, p.price_paid) for p in passes] == [(10, 1, PRICE)]
+
+    # 고친 뒤에 새로 만든 주문은 고친 내용으로 발급된다
+    later = await _order(act, ids["type"])
+    assert later["amount"] == 900000
+    r = await act("cust").post("/payments/toss/confirm", json=_confirm_body(later, payment_key="pay_test_2"))
+    assert r.status_code == 200, r.text
+    passes = await _rows(
+        db_conn_and_sessionmaker,
+        "select sessions_total, duration_hours, price_paid from public.customer_passes where customer_id = :c order by id", c=str(ids["cust"]),
+    )
+    assert [(p.sessions_total, p.duration_hours, p.price_paid) for p in passes] == [(10, 1, PRICE), (5, 2, 900000)]
+
+
+async def test_order_without_recorded_terms_uses_the_product(shop, fake_toss, db_conn_and_sessionmaker):
+    """주문 내용을 적어 두기 전에 만든 주문(칸이 비어 있다)은 지금 상품 값으로 발급한다"""
+    act, ids = shop
+    order = await _order(act, ids["type"])
+    async with db_conn_and_sessionmaker() as session:
+        await session.execute(
+            text("update public.payments set order_session_count = null, order_duration_hours = null where order_id = :o"),
+            {"o": order["order_id"]},
+        )
+        await session.commit()
+    r = await act("cust").post("/payments/toss/confirm", json=_confirm_body(order))
+    assert r.status_code == 200, r.text
+    passes = await _rows(
+        db_conn_and_sessionmaker,
+        "select sessions_total, duration_hours from public.customer_passes where customer_id = :c", c=str(ids["cust"]),
+    )
+    assert [(p.sessions_total, p.duration_hours) for p in passes] == [(10, 1)]

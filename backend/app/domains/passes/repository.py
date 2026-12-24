@@ -12,6 +12,7 @@ from app.core.logging import log_event
 from app.core.retention import retention_cutoff
 from app.domains.booking.models import ACTIVE_LESSON_STATUSES, Booking
 from app.domains.passes.models import CustomerPass, LessonPassType
+from app.domains.payment.models import Payment
 from app.domains.passes.schemas import CustomerPassAssign, CustomerPassUpdate, PassTypeCreate, PassTypeUpdate
 from app.domains.users.models import User
 
@@ -65,8 +66,18 @@ class PassRepository:
         await self.session.refresh(pt)
         return pt
 
-    # 활성 고객 수강권이 있으면 삭제 대신 비활성화를 쓰게 한다
+    # 활성 고객 수강권이 있으면 삭제 대신 비활성화를 쓰게 한다.
+    # 승인을 요청한 앱 결제가 걸려 있어도 막는다: 결제가 됐을 수 있는데 상품이 없으면 수강권을 내줄 수 없다
     async def delete_type(self, pt: LessonPassType) -> None:
+        # 상품 행을 먼저 잠근다: 승인을 막 시작한 결제(confirm_toss)가 이 행을 잡고 있으면 그 표시가 저장될 때까지 기다렸다가 판단한다
+        await self.lock_type_for_payment(pt.id)
+        in_approval = await self.session.execute(
+            select(Payment.id).where(
+                Payment.pass_type_id == pt.id, Payment.status == "PENDING", Payment.pg_payment_id.is_not(None)
+            ).limit(1)
+        )
+        if in_approval.first():
+            raise HTTPException(status_code=409, detail="결제를 확인 중인 주문이 있어 삭제할 수 없습니다. 비활성화를 사용하세요.")
         active = await self.session.execute(
             select(CustomerPass).where(CustomerPass.pass_type_id == pt.id, CustomerPass.status == "ACTIVE").limit(1)
         )
@@ -140,14 +151,33 @@ class PassRepository:
             raise HTTPException(status_code=400, detail="판매가 중지된 수강권 상품입니다.")
         return pt
 
-    async def issue_for_payment(self, pass_type_id: int, customer_id: UUID, price_paid: int) -> CustomerPass:
-        """결제가 승인된 상품으로 수강권 발급 (commit 은 호출한 쪽에서: 결제 완료 표시와 한 트랜잭션)"""
+    async def lock_type_for_payment(self, pass_type_id: Optional[int]) -> Optional[LessonPassType]:
+        """상품 행을 잠그고 지금 값으로 읽는다 (잠금은 commit 까지). 없으면 None
+
+        결제 승인을 시작하는 쪽(상품이 있는지 확인 → 승인 요청 표시 저장)과 상품 삭제가 겹치지 않게 차례로 처리한다.
+        """
+        if pass_type_id is None:
+            return None
+        return (await self.session.execute(
+            select(LessonPassType).where(LessonPassType.id == pass_type_id).with_for_update().execution_options(populate_existing=True)
+        )).scalar_one_or_none()
+
+    async def issue_for_payment(
+        self, pass_type_id: int, customer_id: UUID, price_paid: int,
+        session_count: Optional[int] = None, duration_hours: Optional[int] = None,
+    ) -> CustomerPass:
+        """결제가 승인된 상품으로 수강권 발급 (commit 은 호출한 쪽에서: 결제 완료 표시와 한 트랜잭션)
+
+        횟수·시간은 주문할 때 적어 둔 값을 쓴다. 그사이 상품이 고쳐졌어도 고객은 돈을 낸 내용 그대로 받는다.
+        적어 둔 값이 없는 예전 주문만 지금 상품 값을 쓴다.
+        """
         pt = await self.session.get(LessonPassType, pass_type_id)
         if not pt:
             raise HTTPException(status_code=409, detail="결제한 수강권 상품이 없어졌습니다. 강사에게 문의해 주세요.")
         cp = CustomerPass(
             pass_type_id=pt.id, customer_id=customer_id, instructor_id=pt.instructor_id, pass_name=pt.name,
-            duration_hours=pt.duration_hours, sessions_total=pt.session_count, sessions_used=0,
+            duration_hours=duration_hours if duration_hours is not None else pt.duration_hours,
+            sessions_total=session_count if session_count is not None else pt.session_count, sessions_used=0,
             price_paid=price_paid, status="ACTIVE", note="앱 결제",
         )
         self.session.add(cp)
