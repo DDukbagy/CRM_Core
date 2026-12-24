@@ -398,3 +398,52 @@ async def test_product_deletion_during_a_confirm_in_flight_is_refused(fake_toss)
             await session.execute(text("delete from public.users where id in (:c, :i)"), {"c": str(cust), "i": str(inst)})
             await session.commit()
         await engine.dispose()
+
+
+# 결제창이 열려 있는 동안 상품 내용이 바뀌는 경우
+
+async def test_product_edited_during_checkout_issues_what_was_ordered(shop, fake_toss, db_conn_and_sessionmaker):
+    """결제창을 연 사이 강사가 횟수·시간·가격을 고쳐도, 고객은 주문할 때의 내용과 가격으로 받는다"""
+    act, ids = shop
+    order = await _order(act, ids["type"])
+    edited = await act("inst").patch(f"/passes/types/{ids['type']}", json={"session_count": 5, "duration_hours": 2, "price": 900000})
+    assert edited.status_code == 200, edited.text
+
+    r = await act("cust").post("/payments/toss/confirm", json=_confirm_body(order))
+    assert r.status_code == 200, r.text
+    assert fake_toss.calls == [("pay_test_1", order["order_id"], PRICE)]
+    passes = await _rows(
+        db_conn_and_sessionmaker,
+        "select sessions_total, duration_hours, price_paid from public.customer_passes where customer_id = :c", c=str(ids["cust"]),
+    )
+    assert [(p.sessions_total, p.duration_hours, p.price_paid) for p in passes] == [(10, 1, PRICE)]
+
+    # 고친 뒤에 새로 만든 주문은 고친 내용으로 발급된다
+    later = await _order(act, ids["type"])
+    assert later["amount"] == 900000
+    r = await act("cust").post("/payments/toss/confirm", json=_confirm_body(later, payment_key="pay_test_2"))
+    assert r.status_code == 200, r.text
+    passes = await _rows(
+        db_conn_and_sessionmaker,
+        "select sessions_total, duration_hours, price_paid from public.customer_passes where customer_id = :c order by id", c=str(ids["cust"]),
+    )
+    assert [(p.sessions_total, p.duration_hours, p.price_paid) for p in passes] == [(10, 1, PRICE), (5, 2, 900000)]
+
+
+async def test_order_without_recorded_terms_uses_the_product(shop, fake_toss, db_conn_and_sessionmaker):
+    """주문 내용을 적어 두기 전에 만든 주문(칸이 비어 있다)은 지금 상품 값으로 발급한다"""
+    act, ids = shop
+    order = await _order(act, ids["type"])
+    async with db_conn_and_sessionmaker() as session:
+        await session.execute(
+            text("update public.payments set order_session_count = null, order_duration_hours = null where order_id = :o"),
+            {"o": order["order_id"]},
+        )
+        await session.commit()
+    r = await act("cust").post("/payments/toss/confirm", json=_confirm_body(order))
+    assert r.status_code == 200, r.text
+    passes = await _rows(
+        db_conn_and_sessionmaker,
+        "select sessions_total, duration_hours from public.customer_passes where customer_id = :c", c=str(ids["cust"]),
+    )
+    assert [(p.sessions_total, p.duration_hours) for p in passes] == [(10, 1)]

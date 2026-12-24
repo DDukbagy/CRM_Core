@@ -3,7 +3,7 @@ from datetime import datetime, timezone
 from typing import Optional
 from uuid import UUID
 
-from sqlalchemy import Column, ForeignKey, String, Integer, text
+from sqlalchemy import Column, ForeignKey, SmallInteger, String, Integer, text
 from sqlalchemy.dialects.postgresql import UUID as PGUUID
 from sqlalchemy_utc import UtcDateTime
 from sqlmodel import SQLModel, Field, func
@@ -48,6 +48,19 @@ class Payment(SQLModel, table=True):
         default=None,
         sa_column=Column(Integer, nullable=True),
         description="앱 결제로 사려는 수강권 상품 ID",
+    )
+
+    # 주문할 때의 상품 내용. 결제창이 열려 있는 동안 강사가 상품을 고쳐도 고객은 주문한 내용 그대로 받는다.
+    # 수동 기록과 이 칸이 생기기 전의 주문에는 없다
+    order_session_count: Optional[int] = Field(
+        default=None,
+        sa_column=Column(SmallInteger, nullable=True),
+        description="주문할 때 상품의 총 횟수",
+    )
+    order_duration_hours: Optional[int] = Field(
+        default=None,
+        sa_column=Column(SmallInteger, nullable=True),
+        description="주문할 때 상품의 1회 시간",
     )
 
     # 앱 결제의 주문번호 (우리가 만들어 토스에 넘긴다). 수동 기록에는 없다

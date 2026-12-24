@@ -75,6 +75,7 @@ class PaymentRepository:
         """결제 대기(PENDING) 기록을 만들고 결제창에 넘길 값을 돌려준다.
 
         금액은 서버가 정한다 (정가 또는 진행 중인 할인가). 승인 때 이 금액과 다르면 거절한다.
+        상품의 횟수·시간도 함께 적어 둔다: 결제창이 열려 있는 동안 상품이 고쳐져도 주문한 내용으로 발급한다.
         """
         if not toss.is_configured():
             raise HTTPException(status_code=503, detail="결제가 설정되지 않았습니다.")
@@ -88,6 +89,7 @@ class PaymentRepository:
 
         payment = Payment(
             customer_id=customer.id, pass_type_id=pt.id, order_id=f"crm-{uuid4().hex}",
+            order_session_count=pt.session_count, order_duration_hours=pt.duration_hours,
             amount=amount, method="TOSS", status="PENDING",
         )
         self.session.add(payment)
@@ -147,7 +149,10 @@ class PaymentRepository:
                       status=str(result.get("status")), total=result.get("totalAmount"))
             raise HTTPException(status_code=502, detail="결제 결과를 확인하지 못했습니다. 강사에게 문의해 주세요.")
 
-        customer_pass = await PassRepository(self.session).issue_for_payment(payment.pass_type_id, payment.customer_id, payment.amount)
+        customer_pass = await passes.issue_for_payment(
+            payment.pass_type_id, payment.customer_id, payment.amount,
+            session_count=payment.order_session_count, duration_hours=payment.order_duration_hours,
+        )
         payment.status = "COMPLETED"
         payment.pg_payment_id = data.payment_key
         payment.customer_pass_id = customer_pass.id
